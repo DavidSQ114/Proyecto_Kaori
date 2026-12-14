@@ -1,7 +1,7 @@
 {
-    "release":  12,
-    "notes":  "Biblioteca con filtro +18, buscador y tamaño de tarjetas; carrusel de Inicio con la ilustración de cada serie; calendario arreglado y renovado; Inicio vuelve a pedir las fuentes y portadas si el servidor tarda al arrancar; leer un capítulo en otra fuente; fijar la versión de una extensión; copias diarias de tus datos; freno anti-bloqueo; ayuda de atajos (? o F1); explicaciones al pasar el ratón; más contraste.",
-    "file":  "kaori2-12.zip",
-    "sha256":  "f27048ff39fa71ea65645b8aac145fc88198e0804b6cec21521f19184d7bb891",
-    "size":  2818975
+    "release":  13,
+    "notes":  "Nuevo diseño de novela visual: pantalla de título con tres tarjetas e intro con el logo, barra de iconos, Galería Extra (Capturas, Ilustraciones, Música), música de fondo (MP3, OGG, FLAC, WAV) y ambiente por pantalla con pétalos. El diseño clásico sigue en Apariencia › Diseño.",
+    "file":  "kaori2-13.zip",
+    "sha256":  "3183252184dc8cb5a23d0290f301c48321e5b50ff0b1a18cddef163d90ae018d",
+    "size":  3500821
 }
