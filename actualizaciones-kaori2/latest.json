@@ -1,7 +1,7 @@
 {
-    "release":  15,
-    "notes":  "Contenido +18: cada fuente es General, Mixta o Solo +18 (se cambia en Explorar). Con +18 en «Ocultar» desaparecen las fuentes solo +18 y de las mixtas solo se ven sus series generales. Clic derecho en una portada o el botón de la ficha para marcar una serie como contenido general o +18. Música: ahora reproduce M4A (también los de YouTube aunque se llamen .mp3) y AAC, y avisa si un archivo no se puede reproducir.",
-    "file":  "kaori2-15.zip",
-    "sha256":  "8176e45b60e0aff4ef5db5d4793b400a9d17bde938eb07d690828813a12e1d1a",
-    "size":  4119079
+    "release":  16,
+    "notes":  "Privacidad +18: con «Ocultar», las series +18 tampoco salen en Tus Lecturas (Continuar muestra la última general), Calendario, Biblioteca, contadores ni avisos. Nuevo atajo Ctrl+Shift+H para ocultar el contenido +18 al momento y volver a dejarlo como estaba.",
+    "file":  "kaori2-16.zip",
+    "sha256":  "d8db938d480c0a4edcf914f5eb3db7e90e9ef7c0463aff7aaf8ade9f324a24ae",
+    "size":  4133055
 }
