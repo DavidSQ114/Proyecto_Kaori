@@ -1,7 +1,7 @@
 {
-    "release":  16,
-    "notes":  "Privacidad +18: con «Ocultar», las series +18 tampoco salen en Tus Lecturas (Continuar muestra la última general), Calendario, Biblioteca, contadores ni avisos. Nuevo atajo Ctrl+Shift+H para ocultar el contenido +18 al momento y volver a dejarlo como estaba.",
-    "file":  "kaori2-16.zip",
-    "sha256":  "d8db938d480c0a4edcf914f5eb3db7e90e9ef7c0463aff7aaf8ade9f324a24ae",
-    "size":  4133055
+    "release":  17,
+    "notes":  "Búsquedas: si no encuentra nada, Kaori repite la búsqueda sin las palabras de una o dos letras («mo», «de»…), que algunos sitios como NHentai.to no aceptan. Explorar: al buscar dentro de una fuente ya cargan todas las páginas de resultados (antes se quedaba en las primeras 24).",
+    "file":  "kaori2-17.zip",
+    "sha256":  "2c2f542019424c9ffbb2454f40afab2cb2b5b5f63dd4f709114afb3dddd6b987",
+    "size":  4137840
 }
