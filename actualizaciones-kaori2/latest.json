@@ -1,7 +1,7 @@
 {
-    "release":  17,
-    "notes":  "Búsquedas: si no encuentra nada, Kaori repite la búsqueda sin las palabras de una o dos letras («mo», «de»…), que algunos sitios como NHentai.to no aceptan. Explorar: al buscar dentro de una fuente ya cargan todas las páginas de resultados (antes se quedaba en las primeras 24).",
-    "file":  "kaori2-17.zip",
-    "sha256":  "2c2f542019424c9ffbb2454f40afab2cb2b5b5f63dd4f709114afb3dddd6b987",
-    "size":  4137840
+    "release":  18,
+    "notes":  "Descubrir: la pasarela ya no muestra siempre las mismas series. Mezcla 3 para seguir, 2 para retomar y 1 nueva de tus fuentes, cambia cada vez que abres Kaori, dice por qué sale cada una y respeta el ajuste de +18.",
+    "file":  "kaori2-18.zip",
+    "sha256":  "27db2446bdbeca2a038996b6110f7aa716ab397fea38096bc02184490bc1c31a",
+    "size":  4164520
 }
