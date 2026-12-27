@@ -1,7 +1,7 @@
 {
-    "release":  25,
-    "notes":  "Arreglo: las series leídas en otro dispositivo salían sin portada en Tus Lecturas; ahora se ven y las que ya estaban se reparan solas.",
-    "file":  "kaori2-25.zip",
-    "sha256":  "1ee98083a8f67129a9077a2e4355d1d3c20cd61da97ee1680894b52c6f836fab",
-    "size":  4331684
+    "release":  26,
+    "notes":  "Buscar: ahora busca también con el Intro del teclado numérico, tiene un botón «Buscar» en el campo y, si aún no hay fuentes (Kaori recién abierto o sin extensiones), lo explica en vez de quedarse buscando.",
+    "file":  "kaori2-26.zip",
+    "sha256":  "9b8fa7c684a6ff188210d0ed9cd2f81943ab47acdec48b3ce3b9f6ae688e0476",
+    "size":  4337309
 }

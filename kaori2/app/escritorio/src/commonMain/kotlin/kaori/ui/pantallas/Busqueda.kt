@@ -1,5 +1,6 @@
 package kaori.ui.pantallas
 
+import kaori.ui.comun.recordarIntro
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.outlined.CompareArrows
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -118,6 +120,7 @@ fun PantallaBusqueda(peticion: Pantalla.Busqueda?) {
     }
 
     val listaResultados = rememberLazyListState()
+    val intro = recordarIntro { if (texto.isNotBlank()) { nombres = null; ronda++ } }
     Column(Modifier.fillMaxSize()) {
         Cabecera("Buscar", alVolver = if (peticion != null) ({ navegacion.volver() }) else null) {
             OutlinedButton(onClick = ::comparar, enabled = orden.isNotEmpty()) {
@@ -128,8 +131,10 @@ fun PantallaBusqueda(peticion: Pantalla.Busqueda?) {
         OutlinedTextField(
             texto, { texto = it }, singleLine = true, leadingIcon = { Icon(Icons.Default.Search, null) },
             placeholder = { Text("Busca una serie en todas tus fuentes, aunque cada sitio la llame distinto") },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
-                .onKeyEvent { if (it.type == KeyEventType.KeyUp && it.key == Key.Enter && texto.isNotBlank()) { nombres = null; ronda++; true } else false },
+            // A button too: not everyone thinks of Enter (and a phone's keyboard may have none)
+            trailingIcon = { TextButton(onClick = intro::pulsar, enabled = texto.isNotBlank(), modifier = Modifier.padding(end = 6.dp)) { Text("Buscar") } },
+            keyboardOptions = intro.teclado, keyboardActions = intro.acciones,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).then(intro.modificador),
         )
         if (total > 0 && (pendientes.isNotEmpty() || terminadas < total)) {
             LinearProgressIndicator(progress = { (terminadas.toFloat() / total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp))
@@ -148,6 +153,10 @@ fun PantallaBusqueda(peticion: Pantalla.Busqueda?) {
         when {
             ronda == 0 -> Aviso("Busca en todas tus fuentes", "Escribe el nombre de una serie, aunque cada sitio la llame distinto")
             reconociendo -> Cargando("Reconociendo la serie…")
+            // Nothing to search in: say so instead of «Buscando…» forever
+            estado.hecha == ronda && total == 0 -> Aviso("Todavía no hay fuentes donde buscar",
+                "Si acabas de abrir Kaori, espera a que termine de preparar su servidor y vuelve a buscar. Si no, instala " +
+                    "extensiones en Extensiones (las fuentes +18 solo cuentan con el contenido +18 activado en Apariencia).")
             orden.isEmpty() && pendientes.isEmpty() && terminadas >= total && total > 0 -> Aviso("No se encontró nada", "Puedes añadir más fuentes desde Explorar")
             orden.isEmpty() -> Cargando("Buscando en todas tus fuentes…")
             else -> LazyColumn(Modifier.fillMaxSize().arrastrable(listaResultados), listaResultados) {

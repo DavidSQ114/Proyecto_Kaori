@@ -1,5 +1,6 @@
 package kaori.ui.pantallas
 
+import kaori.ui.comun.recordarIntro
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -170,6 +172,7 @@ fun PantallaFuente(fuente: Fuente) {
         buscarEnFuenteDePrueba = { t -> pestana = 2; texto = t; busqueda = t }
         onDispose { buscarEnFuenteDePrueba = null }
     }
+    val intro = recordarIntro { busqueda = texto.trim().ifEmpty { null } }
     Column(Modifier.fillMaxSize()) {
         Cabecera(fuente.titulo(fuentes), alVolver = { navegacion.volver() }) {
             Selector(PESTANAS, pestana, { pestana = it })
@@ -177,13 +180,14 @@ fun PantallaFuente(fuente: Fuente) {
         if (pestana == 2) {
             OutlinedTextField(
                 texto, { texto = it }, singleLine = true, placeholder = { Text("Buscar en ${fuente.nombre}") },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)
-                    .onKeyEvent { if (it.type == KeyEventType.KeyUp && it.key == Key.Enter) { busqueda = texto.trim().ifEmpty { null }; true } else false },
+                trailingIcon = { TextButton(onClick = intro::pulsar, enabled = texto.isNotBlank(), modifier = Modifier.padding(end = 6.dp)) { Text("Buscar") } },
+                keyboardOptions = intro.teclado, keyboardActions = intro.acciones,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp).then(intro.modificador),
             )
         }
         val tipo = when (pestana) { 0 -> TipoListado.POPULAR; 1 -> TipoListado.LATEST; else -> TipoListado.SEARCH }
         if (tipo == TipoListado.SEARCH && busqueda == null) {
-            Aviso("Busca en esta fuente", "Escribe un nombre y pulsa Intro. Si no encuentra nada, Kaori prueba sin acentos.")
+            Aviso("Busca en esta fuente", "Escribe un nombre y pulsa Intro o «Buscar». Si no encuentra nada, Kaori prueba sin acentos.")
         } else {
             ListaFuente(fuente, tipo, if (tipo == TipoListado.SEARCH) busqueda else null)
         }

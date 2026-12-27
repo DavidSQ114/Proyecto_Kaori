@@ -1,5 +1,6 @@
 package kaori.ui.pantallas
 
+import kaori.ui.comun.recordarIntro
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
@@ -84,10 +85,12 @@ fun VincularSerie(m: Manga, alCerrar: () -> Unit, alVincular: () -> Unit) {
                 Text("Vincular con AniList", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = alCerrar) { Text("Cerrar") }
             }
+            val intro = recordarIntro { busqueda++ }
             OutlinedTextField(
                 texto, { texto = it }, singleLine = true, leadingIcon = { Icon(Icons.Default.Search, null) },
                 placeholder = { Text("Nombre en inglés, romaji o coreano") },
-                modifier = Modifier.fillMaxWidth().onKeyEvent { if (it.type == KeyEventType.KeyUp && it.key == Key.Enter) { busqueda++; true } else false },
+                keyboardOptions = intro.teclado, keyboardActions = intro.acciones,
+                modifier = Modifier.fillMaxWidth().then(intro.modificador),
             )
             Text("Kaori no reconoció esta serie. Búscala con su nombre en inglés o el original y elige la correcta: así funcionan las recomendaciones.",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
