@@ -21,7 +21,27 @@ Se publica desde la PC de desarrollo con:
 ## Kaori 2
 
 La nueva versión de Kaori (más rápida y con más funciones). Lleva todo lo que necesita: **no hace falta tener
-Kaori 1 ni Java**, y no pide permisos de administrador.
+Kaori 1 ni Java**, y no pide permisos de administrador. Trae 19 fuentes ya puestas, y el contenido +18 empieza
+oculto (se activa en **Apariencia › Contenido +18** o con **Ctrl+Shift+H**).
+
+![Kaori 2: la pantalla de inicio](capturas/01-inicio.webp)
+
+### Así es Kaori 2
+
+| | |
+|---|---|
+| ![Descubrir](capturas/02-descubrir.webp) | ![Biblioteca](capturas/03-biblioteca.webp) |
+| **Descubrir**: lo que tienes por leer y lo popular de cada fuente | **Biblioteca**: tus series, con los capítulos nuevos de cada una |
+| ![Ficha de una serie](capturas/04-serie.webp) | ![Buscar](capturas/05-buscar.webp) |
+| **La ficha de cada serie**: sinopsis, géneros, vista previa y capítulos | **Buscar** en todas tus fuentes a la vez |
+| ![Comparar fuentes](capturas/06-comparar.webp) | ![Calendario](capturas/07-calendario.webp) |
+| **Comparar fuentes**: cuál tiene más capítulos, la mejor calidad y la más al día | **Calendario**: qué día sale cada serie que lees |
+| ![Para ti](capturas/08-para-ti.webp) | ![Ranking](capturas/09-ranking.webp) |
+| **Para ti**: recomendaciones según lo que lees (con AniList) | **Ranking**: lo mejor valorado, lo más popular y las tendencias de AniList |
+| ![Galería](capturas/10-galeria.webp) | |
+| **Galería**: tus capturas, ilustraciones y la música de fondo | |
+
+### Instalarlo
 
 1. Descarga **`Instalar-Kaori2.exe`** desde [Releases](https://github.com/DavidSQ114/Proyecto_Kaori/releases/latest).
 2. Ábrelo y sigue el asistente. Si Windows muestra «Windows protegió tu PC» (pasa con programas nuevos que aún no
