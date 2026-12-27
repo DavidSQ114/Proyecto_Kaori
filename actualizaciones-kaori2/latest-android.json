@@ -1,7 +1,7 @@
 ﻿{
-    "release":  1,
-    "notes":  "Primera versión de Kaori 2 para Android",
-    "file":  "kaori2-android-1.apk",
-    "sha256":  "ac3aa09fc85b126da050c09a4c744705f2e12efa9c1dfa804356d999ba39c605",
-    "size":  56667108
+    "release":  2,
+    "notes":  "Buscar: la tecla de buscar del teclado del móvil ya lanza la búsqueda, hay un botón «Buscar» en el campo y, si aún no hay fuentes, lo explica. Además: lo leído en otro dispositivo aparece en Tus Lecturas.",
+    "file":  "kaori2-android-2.apk",
+    "sha256":  "08c8ec115d2f76c2344116068cc830c991d4350830d6a84decee0bcaec3657bd",
+    "size":  56716260
 }
