@@ -1,11 +1,12 @@
 package kaori.ui.pantallas
 
 import androidx.compose.foundation.background
+import kaori.ui.comun.LocalEstrecha
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import kaori.ui.comun.onPointerEvent
 import kaori.nucleo.servidor.FUENTE_QUITADA
 import kaori.ui.comun.ConAyuda
 import androidx.compose.foundation.clickable
@@ -211,12 +212,13 @@ fun PantallaCalendario() {
                 if (irregulares.isNotEmpty()) Resumen("~", "${irregulares.size} sin día fijo", MaterialTheme.colorScheme.onSurfaceVariant)
                 if (sinFuente > 0) Resumen("×", "$sinFuente con la fuente quitada", MaterialTheme.colorScheme.error)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (i in 0 until 7) {
-                    // Out first, then by how sure the day is
-                    val del = dias[i].sortedWith(compareBy({ !it.salio }, { -it.horario.confianza }, { it.serie.titulo }))
-                    ColumnaDia(lunes + i, hoy, del, Modifier.weight(1f))
-                }
+            // Out first, then by how sure the day is
+            fun delDia(i: Int) = dias[i].sortedWith(compareBy({ !it.salio }, { -it.horario.confianza }, { it.serie.titulo }))
+            // A phone upright: the days one under another, their series side by side
+            if (LocalEstrecha.current) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (i in 0 until 7) ColumnaDia(lunes + i, hoy, delDia(i), Modifier.fillMaxWidth(), enFila = true)
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (i in 0 until 7) ColumnaDia(lunes + i, hoy, delDia(i), Modifier.weight(1f))
             }
             if (irregulares.isNotEmpty()) {
                 Seccion("Sin día fijo", irregulares.size, "Publican, pero cada vez un día distinto: cuándo podría salir el próximo")
@@ -256,7 +258,7 @@ private fun Seccion(titulo: String, cuantas: Int, subtitulo: String) {
 }
 
 @Composable
-private fun ColumnaDia(dia: Int, hoy: Int, series: List<SerieEnCalendario>, modifier: Modifier) {
+private fun ColumnaDia(dia: Int, hoy: Int, series: List<SerieEnCalendario>, modifier: Modifier, enFila: Boolean = false) {
     val esHoy = dia == hoy
     val forma = RoundedCornerShape(14.dp)
     Column(
@@ -285,7 +287,9 @@ private fun ColumnaDia(dia: Int, hoy: Int, series: List<SerieEnCalendario>, modi
         }
         if (series.isEmpty()) Text(if (pasado) "No salió nada" else "Nada previsto", style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp))
-        series.forEach { TarjetaDia(it, Modifier.fillMaxWidth()) }
+        if (enFila) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            series.forEach { TarjetaDia(it, Modifier.width(PORTADA_DIA.width)) }
+        } else series.forEach { TarjetaDia(it, Modifier.fillMaxWidth()) }
     }
 }
 

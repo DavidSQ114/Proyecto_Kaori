@@ -2,7 +2,7 @@ package kaori.nucleo.filtros
 
 import kaori.nucleo.almacen.Almacen
 import kaori.nucleo.modelos.Manga
-import kaori.nucleo.servidor.Suwayomi
+import kaori.nucleo.servidor.Servidor
 import kaori.nucleo.texto.pliegue
 import kaori.nucleo.texto.quitarAcentos
 import kaori.nucleo.texto.regexUnicode
@@ -50,7 +50,7 @@ class FiltroContenido(
     private val cache: Almacen?,
     private val datos: Almacen?,
     private val adulto: Adulto,
-    private val servidor: Suwayomi?,
+    private val servidor: Servidor?,
     private val alcance: CoroutineScope,
     private val modo: () -> ModoRomance,
     private val ocultarAdulto: () -> Boolean,

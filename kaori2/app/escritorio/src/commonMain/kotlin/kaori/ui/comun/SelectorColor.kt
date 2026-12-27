@@ -1,6 +1,7 @@
 package kaori.ui.comun
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -102,7 +103,7 @@ fun SelectorColor(inicial: Long, alElegir: (Long) -> Unit, alCerrar: () -> Unit,
 
     Dialog(onDismissRequest = alCerrar) {
         Column(
-            Modifier.width(340.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface).padding(18.dp),
+            Modifier.widthIn(max = 340.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surface).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(titulo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)

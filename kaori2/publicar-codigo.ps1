@@ -28,6 +28,13 @@ foreach ($f in 'compilar.cmd', 'crear-instalador.ps1', 'publicar-actualizacion.p
 $licencia = Join-Path $Repositorio 'LICENSE'
 if (-not (Test-Path -LiteralPath $licencia)) { throw "falta $licencia (el texto de la GPL v3)" }
 
+# Que no se cuele la clave de firma de la APK (vive en firma\, fuera de app\; esto es por si acaso)
+$claves = Get-ChildItem -LiteralPath $destino -Recurse -File | Where-Object { $_.Extension -in '.jks', '.keystore', '.p12', '.pfx' -or $_.Name -eq 'clave.properties' }
+if ($claves) {
+    $claves | ForEach-Object { Write-Host "  $($_.FullName)" }
+    throw 'El codigo copiado lleva una clave de firma (arriba): NUNCA debe subirse'
+}
+
 # Que no se cuele nada personal
 $buscar = @([regex]::Escape($env:USERNAME), '[A-Za-z0-9._%+-]+@(gmail|hotmail|outlook|yahoo|icloud)\.[a-z]+')
 $hallados = Get-ChildItem -LiteralPath $destino -Recurse -File | Where-Object { $_.Extension -notin '.png', '.ico' } |

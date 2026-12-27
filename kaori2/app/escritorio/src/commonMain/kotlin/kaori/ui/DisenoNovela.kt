@@ -1,6 +1,15 @@
 package kaori.ui
 
+import kaori.ui.comun.esTactil
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.Crossfade
+import kaori.ui.comun.LocalBaja
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -70,7 +79,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import kaori.ui.comun.onPointerEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
@@ -211,7 +220,10 @@ fun Petalos(cuantos: Int = 30) {
     LaunchedEffect(enFoco) {
         if (!enFoco) return@LaunchedEffect
         var antes = -1L
+        var cuadro = 0
         while (true) withFrameNanos { ahora ->
+            // A phone: every other frame (30 a second): the petals look the same and the screen is redrawn half as often
+            if (esTactil && cuadro++ % 2 == 1) return@withFrameNanos
             if (antes >= 0) tiempo += (ahora - antes).coerceAtMost(50_000_000L)  // no jump after a pause
             antes = ahora
         }
@@ -291,6 +303,8 @@ fun BarraIconos(navegacion: Navegacion, modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.surface.copy(alpha = if (abierta) 0.95f else 0.72f))
             .onPointerEvent(PointerEventType.Enter) { encima = true }
             .onPointerEvent(PointerEventType.Exit) { encima = false }
+            // A phone on its side: the icons don't fit its height, so they slide
+            .then(if (LocalBaja.current) Modifier.verticalScroll(rememberScrollState()) else Modifier)
             .padding(vertical = 12.dp, horizontal = 10.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -321,7 +335,7 @@ fun BarraIconos(navegacion: Navegacion, modifier: Modifier = Modifier) {
             if (s == Seccion.INICIO) continue
             Elemento(s.icono, s.nombre, s == navegacion.seccion, if (s == Seccion.TUS_LECTURAS) nuevos else 0) { navegacion.ir(s) }
         }
-        Spacer(Modifier.weight(1f))
+        if (LocalBaja.current) Spacer(Modifier.height(12.dp)) else Spacer(Modifier.weight(1f))
         val ajustes by kaori.ajustes.valores.collectAsState()
         if (ajustes.musica) kaori.musica?.let { m ->
             val estado by m.estado.collectAsState()
@@ -336,6 +350,83 @@ fun BarraIconos(navegacion: Navegacion, modifier: Modifier = Modifier) {
 }
 
 val ANCHO_BARRA_ICONOS = 70.dp
+
+/** The sections a phone upright keeps at hand along the bottom; the rest open from «Más». */
+private val SECCIONES_ABAJO = listOf(Seccion.TUS_LECTURAS, Seccion.BIBLIOTECA, Seccion.EXPLORAR, Seccion.BUSCAR)
+
+/**
+ * The new look on a phone upright: a bar along the bottom (where the thumb is) with the title, the four sections
+ * used most and «Más», a sheet with the rest, the notices, the music and Apariencia.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BarraInferior(navegacion: Navegacion) {
+    val kaori = LocalKaori.current
+    val nuevos = capitulosNuevosVisibles()
+    var mas by remember { mutableStateOf(false) }
+    val actualizacion = kaori.actualizaciones?.estado?.collectAsState()?.value
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)).padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        @Composable
+        fun Boton(icono: androidx.compose.ui.graphics.vector.ImageVector, nombre: String, elegido: Boolean, numero: Int = 0, alPulsar: () -> Unit) {
+            val color = if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(onClick = alPulsar).padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.clip(RoundedCornerShape(16.dp))
+                        .background(if (elegido) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent)
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                ) {
+                    BadgedBox(badge = { if (numero > 0) Badge { Text(if (numero < 100) "$numero" else "99+") } }) { Icon(icono, nombre, tint = color) }
+                }
+                Text(nombre, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        Boton(Icons.Default.Home, "Título", navegacion.seccion == Seccion.INICIO && navegacion.actual == null) {
+            navegacion.ir(Seccion.INICIO); if (navegacion.actual != null) navegacion.ir(Seccion.INICIO)
+        }
+        for (s in SECCIONES_ABAJO) {
+            Boton(s.icono, if (s == Seccion.TUS_LECTURAS) "Lecturas" else s.nombre, s == navegacion.seccion,
+                if (s == Seccion.TUS_LECTURAS) nuevos else 0) { navegacion.ir(s) }
+        }
+        val enOtra = navegacion.seccion !in SECCIONES_ABAJO && navegacion.seccion != Seccion.INICIO
+        Boton(Icons.Default.Menu, "Más", enOtra || mas, if (actualizacion is EstadoActualizacion.Lista) 1 else 0) { mas = true }
+    }
+    if (mas) ModalBottomSheet(onDismissRequest = { mas = false }, containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Kaori", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(" 2", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                CampanaAvisos(navegacion)
+                IconButton(onClick = { mas = false; navegacion.abrir(Pantalla.Apariencia) }) {
+                    BadgedBox(badge = { if (actualizacion is EstadoActualizacion.Lista) Badge() }) { Icon(Icons.Default.Palette, "Apariencia") }
+                }
+            }
+            for (s in Seccion.entries) {
+                if (s == Seccion.INICIO || s in SECCIONES_ABAJO) continue
+                val elegida = s == navegacion.seccion
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .background(if (elegida) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent)
+                        .clickable { mas = false; navegacion.ir(s) }.padding(horizontal = 14.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(s.icono, null, tint = if (elegida) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(s.nombre, modifier = Modifier.padding(start = 16.dp), style = MaterialTheme.typography.titleMedium,
+                        color = if (elegida) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                }
+            }
+            val ajustes by kaori.ajustes.valores.collectAsState()
+            if (ajustes.musica) kaori.musica?.let { MiniReproductor(Modifier.padding(top = 8.dp)) { mas = false; navegacion.ir(Seccion.GALERIA) } }
+        }
+    }
+}
 
 /** The music's little player (title screen): the track, back, pause, next. */
 @Composable
@@ -353,7 +444,7 @@ fun MiniReproductor(modifier: Modifier = Modifier, alAbrirSala: () -> Unit) {
             return@Row
         }
         Text(estado.pista?.substringBeforeLast('.') ?: estado.error ?: "Preparando…", style = estilo, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(220.dp).clickable(onClick = alAbrirSala))
+            modifier = Modifier.widthIn(max = 220.dp).clickable(onClick = alAbrirSala))
         for ((icono, que) in listOf(Icons.Default.SkipPrevious to "Anterior", (if (estado.pausada) Icons.Default.PlayArrow else Icons.Default.Pause) to "Pausa (M)",
                 Icons.Default.SkipNext to "Siguiente")) {
             ConAyuda(que) {

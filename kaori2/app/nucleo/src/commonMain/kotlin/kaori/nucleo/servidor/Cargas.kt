@@ -89,7 +89,7 @@ object Cargas {
      * reached, the chapters the server saved (downloaded ones still read without internet).
      * [estado] tells the screen what is happening ("El sitio va lento, reintentando (1 de 3)…").
      */
-    suspend fun serie(servidor: Suwayomi, id: Int, forzarSitio: Boolean = false, estado: (String) -> Unit = {}): Resultado {
+    suspend fun serie(servidor: Servidor, id: Int, forzarSitio: Boolean = false, estado: (String) -> Unit = {}): Resultado {
         val guardada = runCatching { servidor.mangaBD(id) }.getOrNull()
         if (!forzarSitio && guardada != null && guardada.inicializada && guardada.capitulos.isNotEmpty()) return Resultado.Lista(guardada, deMemoria = true)
         var intento = 0

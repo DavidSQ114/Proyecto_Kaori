@@ -1,6 +1,20 @@
 package kaori.ui.lector
 
+import kaori.ui.LocalAvisos
+import kaori.ui.comun.esTactil
+import kaori.ui.comun.abrirNavegadorInterno
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.gestures.detectTransformGestures
+import kaori.ui.comun.SinBarrasDelSistema
+import kaori.ui.comun.LocalEstrecha
+import kaori.ui.comun.LocalTactil
 import kaori.ui.comun.ConAyuda
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -15,7 +29,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.input.pointer.PointerButton
+import kaori.ui.comun.BotonPuntero
+import kaori.ui.comun.boton
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.unit.IntOffset
@@ -112,7 +127,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import kaori.ui.comun.onPointerEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -201,6 +216,20 @@ fun Lector(lectura: Lectura) {
     var puntero by remember { mutableStateOf(Offset.Zero) }
     // The chapter panel on the left edge, and the reader's settings
     var panel by remember { mutableStateOf(false) }
+    // A phone: fingers instead of a mouse (a tap shows the bar), the whole screen without the system's bars
+    val tactil = LocalTactil.current
+    val estrecha = LocalEstrecha.current
+    SinBarrasDelSistema()
+    fun tocar() { if (panel) panel = false else barra = !barra }
+    val avisosLector = LocalAvisos.current
+    // The site wants the user's own click or check (the extension says «ábrela en WebView»): its chapter page in
+    // Kaori's browser, with the extensions' cookies; back here, «Reintentar». Only where there's one (the phone)
+    val alNavegador: ((Capitulo) -> Unit)? = if (!esTactil) null else { c ->
+        alcance.launch {
+            val url = manga?.let { serie -> runCatching { kaori.servidor.paginaWeb(serie.id, c.id) }.getOrNull() }
+            if (url == null || !abrirNavegadorInterno(url)) avisosLector.showSnackbar("Esta fuente no tiene una página para abrir")
+        }
+    }
     var lejosDelPanel by remember { mutableStateOf(false) }
     var ajustesAbiertos by remember { mutableStateOf(false) }
     // «Leer en otra fuente»: the chapter its site won't give, looked for elsewhere
@@ -548,7 +577,7 @@ fun Lector(lectura: Lectura) {
             .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { e ->
                 when {
                     autoAncla != null -> { autoAncla = null; e.changes.forEach { it.consume() } }
-                    webtoon && e.button == PointerButton.Tertiary -> {
+                    webtoon && e.boton == BotonPuntero.Central -> {
                         auto = false
                         autoAncla = e.changes.first().position
                         puntero = autoAncla!!
@@ -638,12 +667,13 @@ fun Lector(lectura: Lectura) {
             error != null -> Aviso("No se pudo abrir el capítulo", error, "Volver", { cerrar() })
             m == null || bloques.isEmpty() -> Cargando("Abriendo el capítulo…")
             webtoon -> TiraWebtoon(elementos, bloques, lista, cargador, ordenados, zonas,
-                fraccion = if (anchoCompleto) 1.0 else (ANCHO_BASE * ajustes.anchoWebtoon).coerceIn(0.15, 1.0),
-                alDobleClic = { anchoCompleto = !anchoCompleto },
-                alReintentar = { b -> alcance.launch { cargarBloque(b) } }, alOtraFuente = { otraFuente = it })
+                fraccion = if (anchoCompleto || estrecha) 1.0 else (ANCHO_BASE * ajustes.anchoWebtoon).coerceIn(0.15, 1.0),
+                alDobleClic = { anchoCompleto = !anchoCompleto }, alToque = { if (tactil) tocar() },
+                alReintentar = { b -> alcance.launch { cargarBloque(b) } }, alOtraFuente = { otraFuente = it }, alNavegador = alNavegador)
             else -> PaginaSuelta(bloques.first(), paginaSuelta, cargador, zonas, zoomPagina, doble = doble, rtl = rtl,
                 alPulsar = { izquierda -> paginaSiguiente(if (izquierda != rtl) -1 else 1) },
-                alReintentar = { alcance.launch { cargarBloque(bloques.first()) } }, alOtraFuente = { otraFuente = it })
+                alCentro = if (tactil) ({ tocar() }) else null,
+                alReintentar = { alcance.launch { cargarBloque(bloques.first()) } }, alOtraFuente = { otraFuente = it }, alNavegador = alNavegador)
         }
         otraFuente?.let { c -> m?.let { serie -> DialogoOtraFuente(serie, c) { otraFuente = null; enfoque.requestFocus() } } }
 
@@ -673,6 +703,7 @@ fun Lector(lectura: Lectura) {
                 alAjustes = { ajustesAbiertos = true },
                 alAtajos = { atajos = true },
                 velocidad = ajustes.velocidadLectura,
+                tactil = tactil, estrecha = estrecha, alCapitulos = { panel = !panel },
             )
         }
         AnimatedVisibility(panel && m != null, enter = slideInHorizontally { -it } + fadeIn(), exit = slideOutHorizontally { -it } + fadeOut(),
@@ -708,21 +739,44 @@ private fun BarraLector(
     titulo: String, capitulo: String, pagina: String, webtoon: Boolean, modo: String, auto: Boolean, pantallaCompleta: Boolean,
     alVolver: () -> Unit, alAnterior: () -> Unit, alSiguiente: () -> Unit, alModo: () -> Unit, alAuto: () -> Unit,
     alPantallaCompleta: () -> Unit, alCapturar: () -> Unit, alTitulo: () -> Unit, alAjustes: () -> Unit, velocidad: Int,
-    alAtajos: () -> Unit,
+    alAtajos: () -> Unit, tactil: Boolean = false, estrecha: Boolean = false, alCapitulos: () -> Unit = {},
 ) {
-    Row(
-        Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.72f)).padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ConAyuda("Volver (Esc)") { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver (Esc)") } }
-        Column(Modifier.weight(1f).padding(start = 6.dp)) {
-            // The series' name goes to its page, as in Kaori 1
-            Text(titulo, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = alTitulo).pointerHoverIcon(PointerIcon.Hand))
-            Text(listOf(capitulo, pagina).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val cabecera = @Composable { m: Modifier ->
+        Row(m, verticalAlignment = Alignment.CenterVertically) {
+            ConAyuda("Volver (Esc)") { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver (Esc)") } }
+            Column(Modifier.weight(1f).padding(start = 6.dp)) {
+                // The series' name goes to its page, as in Kaori 1
+                Text(titulo, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = alTitulo).pointerHoverIcon(PointerIcon.Hand))
+                Text(listOf(capitulo, pagina).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (auto) Text(if (estrecha) "$velocidad px/s" else "Lectura automática · $velocidad px/s (↑ ↓)",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
-        if (auto) Text("Lectura automática · $velocidad px/s (↑ ↓)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+    }
+    val fondo = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.72f)).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+        .padding(horizontal = 10.dp, vertical = 6.dp)
+    // A phone upright: the name on one line, the buttons spread along a second one
+    if (estrecha) Column(fondo) {
+        cabecera(Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            BotonesLector(webtoon, modo, auto, pantallaCompleta, alAnterior, alSiguiente, alModo, alAuto, alPantallaCompleta, alCapturar, alAjustes, alAtajos, tactil, alCapitulos)
+        }
+    } else Row(fondo, verticalAlignment = Alignment.CenterVertically) {
+        cabecera(Modifier.weight(1f))
+        BotonesLector(webtoon, modo, auto, pantallaCompleta, alAnterior, alSiguiente, alModo, alAuto, alPantallaCompleta, alCapturar, alAjustes, alAtajos, tactil, alCapitulos)
+    }
+}
+
+@Composable
+private fun BotonesLector(
+    webtoon: Boolean, modo: String, auto: Boolean, pantallaCompleta: Boolean, alAnterior: () -> Unit, alSiguiente: () -> Unit,
+    alModo: () -> Unit, alAuto: () -> Unit, alPantallaCompleta: () -> Unit, alCapturar: () -> Unit, alAjustes: () -> Unit,
+    alAtajos: () -> Unit, tactil: Boolean, alCapitulos: () -> Unit,
+) {
+        // Touch has no left edge to rest the pointer on: the chapter list has its button
+        if (tactil) IconButton(onClick = alCapitulos) { Icon(Icons.AutoMirrored.Filled.List, "Capítulos") }
         ConAyuda("Capítulo anterior") { IconButton(onClick = alAnterior) { Icon(Icons.Default.SkipPrevious, "Capítulo anterior") } }
         ConAyuda("Capítulo siguiente") { IconButton(onClick = alSiguiente) { Icon(Icons.Default.SkipNext, "Capítulo siguiente") } }
         if (webtoon) ConAyuda("Lectura automática (A)") { IconButton(onClick = alAuto) { Icon(if (auto) Icons.Default.Pause else Icons.Default.PlayArrow, "Lectura automática (A)") } }
@@ -733,17 +787,16 @@ private fun BarraLector(
             Icon(when (siguiente) { "pagina" -> Icons.Outlined.Description; "doble" -> Icons.AutoMirrored.Outlined.MenuBook; else -> Icons.Outlined.ViewDay },
                 "Cambiar a: ${NOMBRE_MODO[siguiente]}")
         } }
-        ConAyuda("Atajos de teclado (?)") { IconButton(onClick = alAtajos) { Icon(Icons.Outlined.Keyboard, "Atajos de teclado (?)") } }
+        if (!tactil) ConAyuda("Atajos de teclado (?)") { IconButton(onClick = alAtajos) { Icon(Icons.Outlined.Keyboard, "Atajos de teclado (?)") } }
         ConAyuda("Ajustes del lector") { IconButton(onClick = alAjustes) { Icon(Icons.Default.Settings, "Ajustes del lector") } }
-        ConAyuda("Pantalla completa (F11)") { IconButton(onClick = alPantallaCompleta) { Icon(if (pantallaCompleta) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, "Pantalla completa (F11)") } }
-    }
+        if (!tactil) ConAyuda("Pantalla completa (F11)") { IconButton(onClick = alPantallaCompleta) { Icon(if (pantallaCompleta) Icons.Default.FullscreenExit else Icons.Default.Fullscreen, "Pantalla completa (F11)") } }
 }
 
 @Composable
 private fun TiraWebtoon(
     elementos: List<Elemento>, bloques: List<Bloque>, lista: LazyListState, cargador: CargadorPaginas,
-    ordenados: List<Capitulo>, zonas: ZonasCaptura, fraccion: Double, alDobleClic: () -> Unit, alReintentar: (Bloque) -> Unit,
-    alOtraFuente: (Capitulo) -> Unit,
+    ordenados: List<Capitulo>, zonas: ZonasCaptura, fraccion: Double, alDobleClic: () -> Unit, alToque: () -> Unit = {}, alReintentar: (Bloque) -> Unit,
+    alOtraFuente: (Capitulo) -> Unit, alNavegador: ((Capitulo) -> Unit)? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         // The strip's share of the window (Kaori 1: 40% × its width setting)
@@ -788,7 +841,7 @@ private fun TiraWebtoon(
             lista.scrollToItem(lista.firstVisibleItemIndex, (lista.firstVisibleItemScrollOffset * proporcion).roundToInt())
         }
         LazyColumn(state = lista, modifier = Modifier.width(anchoDp).fillMaxHeight().arrastrable(lista)
-            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { alDobleClic() }) }) {
+            .pointerInput(Unit) { detectTapGestures(onTap = { alToque() }, onDoubleTap = { alDobleClic() }) }) {
             items(elementos.size, key = { i -> claveDe(elementos[i]) }) { i ->
                 when (val e = elementos[i]) {
                     is Elemento.Pagina -> ImagenPagina(e.url, anchoPx, cargador, zonas, e.capitulo, e.indice + 1, Modifier.fillMaxWidth(),
@@ -802,8 +855,11 @@ private fun TiraWebtoon(
                     }
                     is Elemento.Estado -> {
                         val b = e.de
-                        if (b.error != null) Aviso("No se pudo cargar el capítulo", b.error, "Reintentar", { alReintentar(b) }, Modifier.fillMaxWidth(),
-                            secundaria = "Leer en otra fuente", alSecundaria = { alOtraFuente(b.capitulo) })
+                        // A phone: clear of the reader's bar (two rows) that sits over the top
+                        if (b.error != null) Aviso("No se pudo cargar el capítulo", b.error, "Reintentar", { alReintentar(b) },
+                            Modifier.fillMaxWidth().padding(top = if (LocalEstrecha.current) 110.dp else 0.dp),
+                            secundaria = "Leer en otra fuente", alSecundaria = { alOtraFuente(b.capitulo) },
+                            tercera = alNavegador?.let { "Abrir en el navegador" }, alTercera = { alNavegador?.invoke(b.capitulo) })
                         else Cargando("Cargando ${b.capitulo.nombre}…", Modifier.fillMaxWidth().height(400.dp))
                     }
                 }
@@ -868,16 +924,21 @@ private fun ImagenPagina(url: String, anchoPx: Int, cargador: CargadorPaginas, z
 
 /** Page mode: one page (or two side by side) fitted to the window; clicking the left third goes back, the rest forward. */
 @Composable
-private fun PaginaSuelta(b: Bloque, indice: Int, cargador: CargadorPaginas, zonas: ZonasCaptura, zoom: ZoomPagina, doble: Boolean, rtl: Boolean, alPulsar: (Boolean) -> Unit, alReintentar: () -> Unit, alOtraFuente: (Capitulo) -> Unit) {
+private fun PaginaSuelta(b: Bloque, indice: Int, cargador: CargadorPaginas, zonas: ZonasCaptura, zoom: ZoomPagina, doble: Boolean, rtl: Boolean, alPulsar: (Boolean) -> Unit, alCentro: (() -> Unit)? = null, alReintentar: () -> Unit, alOtraFuente: (Capitulo) -> Unit, alNavegador: ((Capitulo) -> Unit)? = null) {
     val urls = b.urls
     when {
         b.error != null -> Aviso("No se pudo cargar el capítulo", b.error, "Reintentar", alReintentar,
-            secundaria = "Leer en otra fuente", alSecundaria = { alOtraFuente(b.capitulo) })
+            Modifier.fillMaxSize().padding(top = if (LocalEstrecha.current) 110.dp else 0.dp),
+            secundaria = "Leer en otra fuente", alSecundaria = { alOtraFuente(b.capitulo) },
+            tercera = alNavegador?.let { "Abrir en el navegador" }, alTercera = { alNavegador?.invoke(b.capitulo) })
         urls == null -> Cargando("Cargando ${b.capitulo.nombre}…")
         else -> BoxWithConstraints(Modifier.fillMaxSize()
             .onSizeChanged { zoom.tamano = it.toSize() }
             // Zoomed: drag to move around the page (the clicks that turn pages still work)
-            .pointerInput(zoom.escala > 1f) { if (zoom.escala > 1f) detectDragGestures { cambio, d -> cambio.consume(); zoom.mover(d) } }) {
+            .then(if (LocalTactil.current) Modifier.pointerInput(Unit) {
+                // Fingers: pinch to zoom (towards the fingers), drag a zoomed page
+                detectTransformGestures { centro, mover, factor, _ -> zoom.zoom(factor, centro); if (zoom.escala > 1f) zoom.mover(mover) }
+            } else Modifier.pointerInput(zoom.escala > 1f) { if (zoom.escala > 1f) detectDragGestures { cambio, d -> cambio.consume(); zoom.mover(d) } })) {
             val anchoFijo = with(LocalDensity.current) { minOf(maxWidth, 1600.dp).roundToPx() }
             // Zoomed in, decoded wider (in steps) so it stays sharp
             val anchoPx = if (zoom.escala <= 1f) anchoFijo else ((anchoFijo * minOf(zoom.escala, 2.5f)).toInt() + 255) / 256 * 256
@@ -927,7 +988,31 @@ private fun PaginaSuelta(b: Bloque, indice: Int, cargador: CargadorPaginas, zona
                 else Modifier.clickable(toque, null) { alPulsar(izquierda) }
             Row(Modifier.fillMaxSize()) {
                 Spacer(Modifier.width(tercio).fillMaxHeight().then(pulsar(true)))
-                Spacer(Modifier.weight(1f).fillMaxHeight().then(pulsar(false)))
+                // Touch: the middle shows or hides the bar, the right third turns forward
+                if (alCentro != null) {
+                    Spacer(Modifier.width(tercio).fillMaxHeight().clickable(toque, null, onClick = alCentro))
+                    Spacer(Modifier.weight(1f).fillMaxHeight().then(pulsar(false)))
+                } else Spacer(Modifier.weight(1f).fillMaxHeight().then(pulsar(false)))
+            }
+            // Touch: the three zones shown for a moment on opening, so the middle (the menu) isn't a secret
+            if (alCentro != null) GuiaZonas(rtl)
+        }
+    }
+}
+
+/** Page mode on a phone: «Anterior · Menú · Siguiente» over the page for a couple of seconds, once per opening. */
+@Composable
+private fun GuiaZonas(rtl: Boolean) {
+    var visible by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { delay(2_600); visible = false }
+    AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut(tween(500))) {
+        Row(Modifier.fillMaxSize()) {
+            listOf(if (rtl) "Siguiente" else "Anterior", "Menú", if (rtl) "Anterior" else "Siguiente").forEachIndexed { i, texto ->
+                Box(Modifier.weight(1f).fillMaxHeight()
+                    .background(if (i == 1) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.42f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+                    Text(texto, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                }
             }
         }
     }
@@ -998,7 +1083,7 @@ private fun AvisoPausa(segundos: Long, alOtraFuente: () -> Unit) {
             .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.width(460.dp)) {
+        Column(Modifier.widthIn(max = 460.dp).fillMaxWidth()) {
             Text("El sitio pidió una pausa", fontWeight = FontWeight.SemiBold)
             Text("Respondió con su verificación anti-bots. Para no empeorarlo, Kaori sigue pidiendo páginas en $segundos s, sola.",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

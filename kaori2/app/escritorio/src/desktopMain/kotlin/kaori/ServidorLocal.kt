@@ -1,7 +1,9 @@
 package kaori
 
+import kaori.app.AccesoRed
 import kaori.app.ServidorPropio
 import kaori.app.VersionExtension
+import kaori.nucleo.servidor.Servidor
 import kaori.nucleo.servidor.Suwayomi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -68,6 +70,13 @@ class ServidorLocal(
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()
 
     override val propio: Boolean get() = proceso != null || dentro
+
+    /** Whether the user asked for the door to their network (Apariencia): read when the server starts. */
+    var conRed: () -> Boolean = { false }
+    // Whether this start turned the server's web interface on (only then the door has something to show)
+    @Volatile private var webEncendida = false
+    private val puerta = PuertaRed(destino = 4567, puerto = PUERTO_RED) { webEncendida }
+    override val accesoRed: AccesoRed get() = puerta
 
     override val interno: Boolean get() = dentro
 
@@ -220,7 +229,7 @@ class ServidorLocal(
             "suwayomi.tachidesk.config.server.ip" to "127.0.0.1",
             "suwayomi.tachidesk.config.server.systemTrayEnabled" to "false",
             "suwayomi.tachidesk.config.server.initialOpenInBrowserEnabled" to "false",
-            "suwayomi.tachidesk.config.server.webUIEnabled" to "false",
+            "suwayomi.tachidesk.config.server.webUIEnabled" to webParaRed().toString(),
             "suwayomi.tachidesk.config.server.webUIUpdateCheckInterval" to "0",
             "suwayomi.tachidesk.config.server.kcefEnabled" to "true",
         ).forEach { (k, v) -> System.setProperty(k, v) }
@@ -255,7 +264,7 @@ class ServidorLocal(
             "-Djava.io.tmpdir=" + temporal.path,
             "-Dsuwayomi.tachidesk.config.server.systemTrayEnabled=false",
             "-Dsuwayomi.tachidesk.config.server.initialOpenInBrowserEnabled=false",
-            "-Dsuwayomi.tachidesk.config.server.webUIEnabled=false",
+            "-Dsuwayomi.tachidesk.config.server.webUIEnabled=" + webParaRed(),
             "-Dsuwayomi.tachidesk.config.server.webUIUpdateCheckInterval=0",
             // KCEF (hidden Chromium) for extensions whose site only works in a browser (Ikigai's search)
             "-Dsuwayomi.tachidesk.config.server.kcefEnabled=true",
@@ -320,8 +329,9 @@ class ServidorLocal(
     }
 
     /** Tells the server to use it once it answers (off meanwhile: every protected page would fail on 8191). */
-    override suspend fun despuesDeArrancar(servidor: Suwayomi) {
+    override suspend fun despuesDeArrancar(servidor: Servidor) {
         if (flare == null) return  // not ours (Kaori 1 open) or not installed: the server's settings stay as they are
+        if (servidor !is Suwayomi) return  // FlareSolverr is a Suwayomi setting
         servidor.cambiarAjustes(buildJsonObject { put("flareSolverrEnabled", false) })
         repeat(ESPERA_FLARE_S) {
             if (withContext(Dispatchers.IO) { flareResponde() }) {
@@ -342,7 +352,11 @@ class ServidorLocal(
     }
 
     @Synchronized
+    /** On (and remembered) when the door to the network is asked for: the web other devices see. */
+    private fun webParaRed(): Boolean = runCatching { conRed() }.getOrDefault(false).also { webEncendida = it }
+
     override fun apagar() {
+        puerta.cerrar()
         pararServidor()
         flare?.let { matar(it); limpiarPerfiles() }
         flare = null
@@ -351,6 +365,8 @@ class ServidorLocal(
     companion object {
         const val ESPERA_MAXIMA_MS = 90_000L  // Kaori 1's READY_TIMEOUT
         const val JAVA_MINIMO = 21  // Suwayomi-Server v2.4
+        /** The door for the user's network (Suwayomi itself, 4567, stays on this PC). */
+        const val PUERTO_RED = 4568
         const val PUERTO_FLARE = 8191
         const val URL_FLARE = "http://127.0.0.1:$PUERTO_FLARE"
         const val ESPERA_FLARE_S = 90

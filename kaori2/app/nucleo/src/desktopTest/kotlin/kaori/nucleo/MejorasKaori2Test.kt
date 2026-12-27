@@ -50,6 +50,10 @@ class MejorasKaori2Test {
         // What Kaori 1 already explained stays the same
         assertEquals("La fuente ya no tiene esta serie (error 404)", errorFuente("HTTP error 404"))
         assertEquals("El sitio está protegido por Cloudflare y bloqueó la consulta", errorFuente("Cloudflare bypass failed"))
+        // No network (a phone between wifi and data): said in words, not the address it failed to reach
+        val sinRed = "No se pudo conectar con el sitio: revisa la conexión a internet o prueba de nuevo"
+        assertEquals(sinRed, errorFuente("Failed to connect to api.manhwaweb.com/104.21.10.86:443"))
+        assertEquals(sinRed, errorFuente("Unable to resolve host \"www.webtoons.com\": No address associated with hostname"))
     }
 
     @Test
@@ -71,5 +75,24 @@ class MejorasKaori2Test {
             "No se pudo cargar «Cap 1» (Page list is empty). Pulsa Reintentar o prueba «Buscar en otras fuentes».",
             Cargas.explicarCapitulo("Cap 1", "Exception while fetching data (/fetchChapterPages) : Page list is empty\n\tat a.b.c", false),
         )
+    }
+
+    @Test
+    fun unaExtensionInstaladaSiempreTieneFuenteVisible() {
+        fun f(id: String, idioma: String, pkg: String) = kaori.nucleo.modelos.Fuente(id, "F$id", idioma, extension = kaori.nucleo.modelos.ExtensionBreve(pkg, pkg))
+        val todas = listOf(
+            f("1", "es", "es.ikigai"), f("2", "en", "all.webtoons"), f("3", "es", "all.webtoons"),
+            f("4", "en", "all.nhentaito"), f("5", "ja", "all.nhentaito"), f("6", "ko", "all.solocoreano"),
+            f("7", "all", "all.hentai3"), f("8", "es", "all.hentai3"), f("9", "all", "all.multi"), f("10", "en", "all.multi"),
+        )
+        val ids = kaori.nucleo.servidor.Servidor.fuentesVisibles(todas, listOf("es")).map { it.id }.toSet()
+        // Spanish when there is; else «all», else English, else every one of the extension's
+        kotlin.test.assertEquals(setOf("1", "3", "4", "6", "8", "9"), ids)
+    }
+
+    @Test
+    fun elNavegadorDeLaExtensionAgotadoSeExplica() {
+        val t = kaori.nucleo.texto.errorFuente("y4: Timed out waiting for WebView after 20s")
+        kotlin.test.assertTrue("verificación anti-bots" in t, t)
     }
 }

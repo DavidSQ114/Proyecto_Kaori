@@ -1,6 +1,12 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package kaori.ui.pantallas
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
+import kaori.ui.comun.LocalEstrecha
 import kaori.ui.comun.ConAyuda
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -292,20 +298,23 @@ private fun Destacada(r: Recomendacion) {
     var buscando by remember { mutableStateOf(false) }
     val e = r.entrada
     val difuminar = e.adulto && ajustes.contenidoAdulto == "difuminar"
-    Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(330.dp).clip(RoundedCornerShape(18.dp))) {
+    val estrecha = LocalEstrecha.current
+    Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).then(if (estrecha) Modifier.heightIn(min = 240.dp) else Modifier.height(330.dp))
+        .clip(RoundedCornerShape(18.dp))) {
         Portada(e.portada, null, Modifier.matchParentSize().blur(40.dp), anchoMaximo = 200)
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.82f), Color.Black.copy(alpha = 0.45f)))))
-        Row(Modifier.fillMaxSize().padding(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Portada(e.portada, e.titulo, Modifier.width(190.dp).height(272.dp), difuminar, anchoMaximo = 480)
+        Row((if (estrecha) Modifier.fillMaxWidth() else Modifier.fillMaxSize()).padding(if (estrecha) 14.dp else 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (LocalEstrecha.current) 14.dp else 24.dp)) {
+            Portada(e.portada, e.titulo, Modifier.width(if (LocalEstrecha.current) 110.dp else 190.dp).height(if (LocalEstrecha.current) 158.dp else 272.dp), difuminar, anchoMaximo = 480)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("TU MEJOR COINCIDENCIA", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.5.sp,
                     color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Text(e.titulo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(e.titulo, style = if (estrecha) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(listOfNotNull(e.tipo, e.nota?.takeIf { it > 0 }?.let { "★ $it" }, if (e.adulto) "+18" else null).joinToString("  ·  "),
                     style = MaterialTheme.typography.titleMedium)
                 if (!e.generos.isNullOrEmpty()) Text(e.generos.orEmpty().take(5).joinToString(", ", transform = ::generoEs), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 ParaTi.porque(r.razones).takeIf { it.isNotEmpty() }?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(enabled = !buscando, onClick = {
                         buscando = true
                         alcance.launch { try { buscarEnMisFuentes(kaori, navegacion, e) } finally { buscando = false } }

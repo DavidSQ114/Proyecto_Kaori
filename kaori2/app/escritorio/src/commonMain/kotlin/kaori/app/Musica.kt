@@ -38,8 +38,8 @@ interface Musica {
     fun alternarPausa()
     /** Play this track now (Galería › Música). */
     fun tocar(nombre: String)
-    /** Asks the user for music files and copies them to the folder: how many were added. */
-    fun elegirYAnadir(): Int
+    /** Asks the user for music files and copies them to the folder; then says how many were added. */
+    fun elegirYAnadir(alTerminar: (Int) -> Unit)
     /** Deletes a track from the folder. */
     fun quitar(nombre: String)
     /** The window minimized: silent meanwhile. */

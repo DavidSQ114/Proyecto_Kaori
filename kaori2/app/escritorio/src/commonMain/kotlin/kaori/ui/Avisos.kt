@@ -1,6 +1,7 @@
 package kaori.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.widthIn
 import kaori.ui.comun.ConAyuda
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -95,7 +96,7 @@ private fun PanelAvisos(avisos: List<AvisoCapitulo>, alAbrir: (AvisoCapitulo) ->
     // "hace X min" stays right while it's open
     var ahora by remember { mutableLongStateOf(epochMs()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); ahora = epochMs() } }
-    Column(Modifier.width(400.dp).padding(horizontal = 12.dp, vertical = 4.dp)) {
+    Column(Modifier.widthIn(max = 400.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Avisos", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (avisos.isNotEmpty()) TextButton(onClick = { kaori.buzon.vaciar() }) { Text("Borrar todo") }

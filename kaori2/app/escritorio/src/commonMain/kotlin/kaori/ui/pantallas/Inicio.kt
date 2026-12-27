@@ -1,6 +1,8 @@
 package kaori.ui.pantallas
 
 import androidx.compose.animation.Crossfade
+import kaori.ui.comun.LocalEstrecha
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.blur
@@ -64,7 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import kaori.ui.comun.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -323,7 +325,7 @@ private fun FichaCarrusel(m: Manga, motivo: String) {
         FondoCarrusel(m.portada, banner, difuminar)
         Row(Modifier.fillMaxSize().clickable { navegacion.abrir(Pantalla.Serie(m.id, m.titulo)) }.padding(18.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             Box {
-                Portada(m.portada, m.titulo, Modifier.width(180.dp).height(264.dp).shadow(12.dp, RoundedCornerShape(10.dp)), difuminar, anchoMaximo = 480)
+                Portada(m.portada, m.titulo, Modifier.width(if (LocalEstrecha.current) 112.dp else 180.dp).height(if (LocalEstrecha.current) 164.dp else 264.dp).shadow(12.dp, RoundedCornerShape(10.dp)), difuminar, anchoMaximo = 480)
                 if (m.sinLeer > 0) Insignia(if (m.sinLeer < 100) "${m.sinLeer}" else "99+", Modifier.align(Alignment.TopEnd))
             }
             Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -351,7 +353,7 @@ private fun FichaCarrusel(m: Manga, motivo: String) {
                             Text("Te quedaste en ${entrada.capituloNombre} · página ${entrada.pagina}" + if (entrada.paginas > 0) " de ${entrada.paginas}" else "",
                                 style = MaterialTheme.typography.labelMedium)
                             LinearProgressIndicator(progress = { if (entrada.paginas > 0) (entrada.pagina.toFloat() / entrada.paginas).coerceAtMost(1f) else 0f },
-                                modifier = Modifier.width(320.dp))
+                                modifier = Modifier.widthIn(max = 320.dp))
                         }
                     } else OutlinedButton(onClick = { navegacion.abrir(Pantalla.Serie(m.id, m.titulo)) }) { Text("Ver la serie") }
                 }

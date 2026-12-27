@@ -1,6 +1,9 @@
 package kaori.ui.pantallas
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.horizontalScroll
+import kaori.ui.comun.LocalTactil
+import kaori.ui.comun.LocalEstrecha
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -74,7 +77,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import kaori.ui.comun.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -103,6 +106,7 @@ import kaori.ui.comun.ESPACIADO_PAGINA
 import kaori.ui.comun.arrastrable
 import kaori.ui.comun.copiarImagen
 import kaori.ui.comun.mostrarEnCarpeta
+import kaori.ui.comun.hayCarpetas
 import kaori.ui.comun.abrirEnlace
 import kaori.ui.comun.panel
 import kaori.ui.datosImagen
@@ -168,14 +172,27 @@ fun PantallaGaleria() {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             // «Extra» on the left, the tabs on the right, as in a visual novel
-            Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
-                Text("Extra", fontSize = 44.sp, fontWeight = FontWeight.Light, letterSpacing = 6.sp, color = MaterialTheme.colorScheme.primary)
-                Text("  Galería", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp).weight(1f))
+            val estrecha = LocalEstrecha.current
+            val margen = if (estrecha) 16.dp else 28.dp
+            val pestanas = @Composable {
                 listOf(Triple("Capturas", Icons.Outlined.PhotoCamera, 0), Triple("Ilustraciones", Icons.Outlined.Palette, 1), Triple("Música", Icons.Outlined.MusicNote, 2))
                     .forEach { (nombre, icono, i) -> PestanaExtra(nombre, icono, estado.pestana == i) { estado.pestana = i } }
             }
-            Box(Modifier.padding(horizontal = 28.dp).fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
+            // A phone upright: «Extra» on its line, the tabs under it
+            if (estrecha) Column(Modifier.fillMaxWidth().padding(start = margen, end = margen, top = 12.dp, bottom = 4.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("Extra", fontSize = 36.sp, fontWeight = FontWeight.Light, letterSpacing = 5.sp, color = MaterialTheme.colorScheme.primary)
+                    Text("  Galería", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 6.dp))
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp)) { pestanas() }
+            } else Row(Modifier.fillMaxWidth().padding(start = margen, end = margen, top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+                Text("Extra", fontSize = 44.sp, fontWeight = FontWeight.Light, letterSpacing = 6.sp, color = MaterialTheme.colorScheme.primary)
+                Text("  Galería", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp).weight(1f))
+                pestanas()
+            }
+            Box(Modifier.padding(horizontal = margen).fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)))
             when (estado.pestana) {
                 0 -> PestanaCapturas(estado) { lista, i -> vista = lista to i }
                 1 -> PestanaIlustraciones(estado) { lista, i -> vista = lista to i }
@@ -192,7 +209,7 @@ private fun PestanaExtra(nombre: String, icono: androidx.compose.ui.graphics.vec
     var encima by remember { mutableStateOf(false) }
     val color by animateColorAsState(if (elegida || encima) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, tween(150))
     Column(
-        Modifier.padding(start = 26.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = alPulsar)
+        Modifier.padding(start = if (LocalEstrecha.current) 0.dp else 26.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = alPulsar)
             .onPointerEvent(PointerEventType.Enter) { encima = true }.onPointerEvent(PointerEventType.Exit) { encima = false }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -214,9 +231,11 @@ private fun <T> Paginas(lista: List<T>, pagina: Int, alCambiar: (Int) -> Unit, m
     Column(Modifier.fillMaxSize().verticalScroll(desplazamiento).arrastrable(desplazamiento).padding(horizontal = 28.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.widthIn(max = 1500.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            for (fila in 0 until FILAS) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                for (col in 0 until COLUMNAS) {
-                    val i = actual * POR_PAGINA + fila * COLUMNAS + col
+            // A phone upright: 3 × 8 (the same 24 a page)
+            val columnas = if (LocalEstrecha.current) 3 else COLUMNAS
+            for (fila in 0 until POR_PAGINA / columnas) Row(horizontalArrangement = Arrangement.spacedBy(if (columnas < COLUMNAS) 8.dp else 14.dp)) {
+                for (col in 0 until columnas) {
+                    val i = actual * POR_PAGINA + fila * columnas + col
                     val m = Modifier.weight(1f).aspectRatio(16f / 9f)
                     if (i < lista.size) miniatura(lista[i], i, m)
                     else Box(m.clip(RoundedCornerShape(6.dp)).border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(6.dp)))
@@ -272,7 +291,8 @@ private fun PestanaCapturas(estado: EstadoGaleria, alAbrir: (List<Imagen>, Int) 
     val kaori = LocalKaori.current
     val todas by kaori.capturas.lista.collectAsState()
     if (todas.isEmpty()) {
-        Aviso("Tu Galería está vacía", "Mientras lees, pulsa C y arrastra sobre una viñeta para guardarla aquí")
+        Aviso("Tu Galería está vacía", if (LocalTactil.current) "Mientras lees, toca la cámara de la barra y arrastra sobre una viñeta para guardarla aquí"
+            else "Mientras lees, pulsa C y arrastra sobre una viñeta para guardarla aquí")
         return
     }
     val grupos = remember(todas) { kaori.capturas.porSerie() }
@@ -416,7 +436,7 @@ private fun Visor(lista: List<Imagen>, inicial: Int, alCerrar: () -> Unit) {
             OutlinedButton(onClick = { kaori.ajustes.cambiar { it.copy(fondo = img.datos) }; kaori.avisar("Será el fondo de Kaori") }) { Text("Usar de fondo") }
             if (c != null) {
                 OutlinedButton(onClick = { kaori.avisar(if (copiarImagen(img.datos)) "Imagen copiada al portapapeles" else "No se pudo copiar la imagen") }) { Text("Copiar") }
-                OutlinedButton(onClick = { mostrarEnCarpeta(img.datos) }) { Text("Abrir carpeta") }
+                OutlinedButton(onClick = { mostrarEnCarpeta(img.datos) }) { Text(if (hayCarpetas) "Abrir carpeta" else "Compartir") }
                 OutlinedButton(onClick = { borrar = true }) { Text("Borrar", color = MaterialTheme.colorScheme.error) }
             } else OutlinedButton(onClick = { abrirEnlace(img.datos) }) { Text("Abrir en el navegador") }
         }
@@ -466,7 +486,7 @@ private fun SalaMusica() {
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Volumen: ${(a.volumenMusica * 100).toInt()} %", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(130.dp))
-                Slider(a.volumenMusica.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(volumenMusica = v.toDouble()) } }, modifier = Modifier.width(300.dp))
+                Slider(a.volumenMusica.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(volumenMusica = v.toDouble()) } }, modifier = Modifier.widthIn(max = 300.dp))
                 Switch(a.musicaAleatoria, { v -> kaori.ajustes.cambiar { it.copy(musicaAleatoria = v) } })
                 Text("Orden aleatorio")
             }
@@ -475,13 +495,15 @@ private fun SalaMusica() {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = {
-                val n = m.elegirYAnadir()
-                version++
-                kaori.avisar(if (n == 0) "No se añadió música nueva" else "${plural(n, "pista")} añadida${if (n != 1) "s" else ""}")
+                m.elegirYAnadir { n ->
+                    version++
+                    kaori.avisar(if (n == 0) "No se añadió música nueva" else "${plural(n, "pista")} añadida${if (n != 1) "s" else ""}")
+                }
             }) { Text("Añadir música…") }
-            OutlinedButton(onClick = { abrirEnlace("file:///" + m.carpeta.replace('\\', '/').replace(" ", "%20")) }) { Text("Abrir la carpeta") }
+            if (hayCarpetas) OutlinedButton(onClick = { abrirEnlace("file:///" + m.carpeta.replace('\\', '/').replace(" ", "%20")) }) { Text("Abrir la carpeta") }
             OutlinedButton(onClick = { version++ }) { Text("Volver a mirar") }
-            Text("MP3, M4A, OGG, FLAC, WAV y AIFF (no WEBM). Kaori no trae ni descarga música: pon la tuya.",
+            Text(if (hayCarpetas) "MP3, M4A, OGG, FLAC, WAV y AIFF (no WEBM). Kaori no trae ni descarga música: pon la tuya."
+                else "MP3, M4A, OGG, FLAC y WAV. Kaori no trae ni descarga música: pon la tuya.",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (pistas.isEmpty()) Text("La carpeta está vacía: añade música con el botón o copiándola en ${m.carpeta}",

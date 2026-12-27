@@ -1,11 +1,14 @@
 package kaori.ui.pantallas
 
 import kaori.nucleo.lecturas.ProgresoCapitulo
+import androidx.compose.foundation.combinedClickable
+import kaori.ui.comun.LocalEstrecha
 import kaori.ui.comun.ConAyuda
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.ui.input.pointer.onPointerEvent
+import kaori.ui.comun.onPointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerButton
+import kaori.ui.comun.BotonPuntero
+import kaori.ui.comun.boton
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.foundation.background
@@ -247,10 +250,15 @@ private fun FichaYCapitulos(m: Manga, error: String?, estado: String?, alReinten
     LazyColumn(Modifier.fillMaxSize().arrastrable(lista), lista, contentPadding = ESPACIADO_PAGINA) {
         item {
             // On the dark glass, like Inicio's carousel: readable over any background image
-            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).panel().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                Portada(m.portada, m.titulo, Modifier.width(200.dp).height(284.dp), difuminar, anchoMaximo = 1000)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(m.titulo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            // A phone upright: the cover on top, the texts and buttons under it
+            val estrecha = LocalEstrecha.current
+            val marco = Modifier.fillMaxWidth().padding(vertical = 8.dp).panel().padding(if (estrecha) 16.dp else 20.dp)
+            val portada = @Composable {
+                Portada(m.portada, m.titulo, if (estrecha) Modifier.width(170.dp).height(242.dp) else Modifier.width(200.dp).height(284.dp), difuminar, anchoMaximo = 1000)
+            }
+            val textos = @Composable { modificador: Modifier ->
+                Column(modificador, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(m.titulo, style = if (estrecha) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         kaori.nombreFuente(m.fuenteId).takeIf { it.isNotEmpty() }?.let { Etiqueta(it) }
                         Cargas.ESTADOS[m.estado]?.let { Etiqueta(it) }
@@ -342,6 +350,9 @@ private fun FichaYCapitulos(m: Manga, error: String?, estado: String?, alReinten
                     }
                 }
             }
+            if (estrecha) Column(marco, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                portada(); textos(Modifier.fillMaxWidth())
+            } else Row(marco, horizontalArrangement = Arrangement.spacedBy(28.dp)) { portada(); textos(Modifier.weight(1f)) }
         }
         primero?.let { c ->
             item("vista-previa") {
@@ -400,8 +411,9 @@ private fun FilaCapitulo(
                 .clip(RoundedCornerShape(10.dp))
                 .background(if (actual) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
                 // Right click: mark it (or it and every one before) as read or not
-                .onPointerEvent(PointerEventType.Press) { if (it.button == PointerButton.Secondary) menu = true }
-                .clickable(onClick = alLeer).padding(horizontal = 14.dp, vertical = 10.dp),
+                .onPointerEvent(PointerEventType.Press) { if (it.boton == BotonPuntero.Secundario) menu = true }
+                // Touch: holding the row opens the same menu
+                .combinedClickable(onLongClick = { menu = true }, onClick = alLeer).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {

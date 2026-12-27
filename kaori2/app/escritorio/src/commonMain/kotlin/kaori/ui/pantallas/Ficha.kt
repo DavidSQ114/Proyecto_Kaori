@@ -1,6 +1,7 @@
 package kaori.ui.pantallas
 
 import androidx.compose.foundation.background
+import kaori.ui.comun.LocalEstrecha
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -133,11 +134,11 @@ fun PantallaFichaAniList(e: EntradaAniList) {
         val lista = rememberLazyListState()
         LazyColumn(Modifier.fillMaxSize().arrastrable(lista), lista, contentPadding = ESPACIADO_PAGINA) {
             item {
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).panel().padding(20.dp), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                    Portada(portada, e.titulo, Modifier.width(230.dp).height(340.dp),
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).panel().padding(if (LocalEstrecha.current) 14.dp else 20.dp), horizontalArrangement = Arrangement.spacedBy(if (LocalEstrecha.current) 14.dp else 26.dp)) {
+                    Portada(portada, e.titulo, Modifier.width(if (LocalEstrecha.current) 120.dp else 230.dp).height(if (LocalEstrecha.current) 178.dp else 340.dp),
                         difuminar = e.adulto && ajustes.contenidoAdulto == "difuminar", anchoMaximo = 1000)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(e.titulo, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text(e.titulo, style = if (LocalEstrecha.current) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                         if (otros.isNotEmpty()) Text(otros.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             listOfNotNull(e.puesto.takeIf { it > 0 }?.let { "#$it en el ranking" }, e.nota?.takeIf { it > 0 }?.let { "★ $it" } ?: "★ sin nota", e.tipo,
@@ -156,7 +157,7 @@ fun PantallaFichaAniList(e: EntradaAniList) {
                                 }
                             }
                         }
-                        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(enabled = !buscando, onClick = {
                                 buscando = true
                                 alcance.launch { try { buscarEnMisFuentes(kaori, navegacion, e) } finally { buscando = false } }

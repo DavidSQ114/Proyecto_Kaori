@@ -128,6 +128,11 @@ fun main() {
     val kaori = Kaori(sistema, datos2, urlServidor, alcance, servidorLocal, actualizador, LimpiezaCache(datos),
         ReproductorMusica(File(datos, "usuario/musica")))
     actualizador.cerrarKaori = { kaori.cerrar(); exitProcess(0) }
+    // The door to the user's network: the server reads whether to turn its web on when it starts; the door opens now
+    servidorLocal?.conRed = { kaori.ajustes.actuales.redAbierta }
+    kaori.ajustes.actuales.let { a ->
+        if (a.redAbierta) kaori.accesoRed?.aplicar(true, a.redUsuario, a.redHuella)?.let { println("[red] $it") }
+    }
     importacion?.let { r ->
         if (!teniaAjustes) kaori.ajustes.cambiar { it.conKaori1(r.ajustes, r.fondo?.toString()) }
         kaori.avisar("Traje tus datos de Kaori 1: ${r.resumen.joinToString(", ")}")

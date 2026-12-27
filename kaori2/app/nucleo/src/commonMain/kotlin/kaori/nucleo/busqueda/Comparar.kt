@@ -1,6 +1,6 @@
 package kaori.nucleo.busqueda
 
-import kaori.nucleo.servidor.Suwayomi
+import kaori.nucleo.servidor.Servidor
 import kaori.nucleo.texto.coincidenciaFlexible
 import kaori.nucleo.texto.etiquetaCalidad
 import kaori.nucleo.texto.formatoImagen
@@ -33,7 +33,7 @@ object Comparar {
     const val SIMILITUD_OTRA_SERIE = 0.80
 
     /** Asks the source for the chapter list and samples a couple of pages of its newest chapter. */
-    suspend fun analizar(servidor: Suwayomi, mangaId: Int): Analisis {
+    suspend fun analizar(servidor: Servidor, mangaId: Int): Analisis {
         val capitulos = servidor.manga(mangaId).capitulos
         if (capitulos.isEmpty()) return Analisis()
         val numeros = capitulos.map { it.numero }.filter { it > 0 }

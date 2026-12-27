@@ -1,6 +1,7 @@
 package kaori.ui.lector
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,7 +80,7 @@ fun DialogoOtraFuente(manga: Manga, capitulo: Capitulo, alCerrar: () -> Unit) {
         onDismissRequest = alCerrar,
         title = { Text(if (conNumero) "El capítulo $numero en otra fuente" else "Leer en otra fuente") },
         text = {
-            Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {
                     !conNumero -> Text("«${capitulo.nombre}» no tiene número de capítulo, así que no puedo buscarlo en las demás fuentes. " +
                         "Compara las fuentes que tienen la serie y elige una.")

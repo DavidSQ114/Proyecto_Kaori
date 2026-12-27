@@ -1,6 +1,7 @@
 package kaori.app
 
-import kaori.nucleo.servidor.Suwayomi
+import kaori.nucleo.servidor.Servidor
+import okio.ByteString.Companion.encodeUtf8
 import kotlinx.serialization.Serializable
 
 /**
@@ -24,7 +25,7 @@ interface ServidorPropio {
     suspend fun reiniciar(avance: (String) -> Unit): String?
 
     /** Once it answers: what goes with it (FlareSolverr). In the background. */
-    suspend fun despuesDeArrancar(servidor: Suwayomi) {}
+    suspend fun despuesDeArrancar(servidor: Servidor) {}
 
     fun apagar()
 
@@ -44,6 +45,29 @@ interface ServidorPropio {
 
     /** What happened at the last start that the user should hear about (an extension put back, or why not). */
     fun avisosDeArranque(): List<String> = emptyList()
+
+    /** The door for other devices of the user's network (the PC only). */
+    val accesoRed: AccesoRed? get() = null
+}
+
+/**
+ * Other devices of the same network (an iPhone, a tablet) reach the server's own web interface through a door of
+ * Kaori 2 that asks for a user and password; the server itself stays only on this PC.
+ */
+interface AccesoRed {
+    val puerto: Int
+    val abierta: Boolean
+    /** What another device of the network types in its browser, most likely first ("http://192.168.18.5:4568"). */
+    fun direcciones(): List<String>
+    /** Opens (or closes) the door; [huella] is [AccesoRed.huella] of the user and password. Null: done; else why not. */
+    fun aplicar(abrir: Boolean, usuario: String, huella: String): String?
+    /** The server's web interface is on only if the door was asked for when Kaori 2 started (it reads it then). */
+    val webPreparada: Boolean
+
+    companion object {
+        /** What Kaori keeps of the password (never the password itself). */
+        fun huella(usuario: String, clave: String): String = "kaori2-red:$usuario:$clave".encodeUtf8().sha256().hex()
+    }
 }
 
 /** One version of an extension as the server keeps it: [apk] names its jar (<apk without .apk>.jar). */

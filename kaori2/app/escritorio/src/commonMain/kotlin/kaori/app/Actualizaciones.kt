@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
  * This build of Kaori 2, as the updates count them (1, 2, 3…). `publicar-actualizacion.ps1` raises it on every
  * published update; the app compares it with the published latest.json.
  */
-const val VERSION_KAORI2 = 21
+const val VERSION_KAORI2 = 23
 
 /** Where an update stands (Apariencia › Actualizaciones, and the dot on the palette in the side bar). */
 sealed interface EstadoActualizacion {
@@ -28,6 +28,21 @@ sealed interface EstadoActualizacion {
  */
 interface Actualizaciones {
     val estado: StateFlow<EstadoActualizacion>
+
+    /** This copy's version, as its updates count it (Windows: VERSION_KAORI2; Android: the APK's versionCode). */
+    val version: Int get() = VERSION_KAORI2
+    /** How a downloaded one goes in (after «está descargada: »). */
+    val comoSeInstala: String get() = "se instala al cerrar Kaori 2"
+    /** The button that puts it in now. */
+    val botonInstalar: String get() = "Reiniciar y actualizar"
+
+    /**
+     * Android: Kaori holds «Instalar apps desconocidas» (asked the first time it updates itself). Some bank apps
+     * (Yape) won't open while an app outside the Play Store holds it, so Apariencia offers to take it back.
+     */
+    val tienePermisoInstalar: Boolean get() = false
+    /** Opens Android's page where that permission is switched off. */
+    fun quitarPermisoInstalar() {}
 
     /** Looks for a newer version and, if there is one, downloads it. [manual]: from the button (says "al día" too). */
     suspend fun buscar(manual: Boolean)

@@ -1,6 +1,7 @@
 package kaori.ui.lector
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.widthIn
 import kaori.ui.comun.ConAyuda
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -125,7 +126,7 @@ internal fun AjustesLector(alCerrar: () -> Unit) {
     val a by kaori.ajustes.valores.collectAsState()
     Dialog(onDismissRequest = alCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.width(440.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)
+            Modifier.widthIn(max = 440.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)
                 .verticalScroll(rememberScrollState()).padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

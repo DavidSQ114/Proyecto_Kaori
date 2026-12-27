@@ -1,5 +1,13 @@
 package kaori.ui.pantallas
 
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kaori.nucleo.texto.sinConexion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -117,13 +125,7 @@ fun PantallaComparar(p: Pantalla.Comparar) {
             estado.filas.map { fila ->
                 async {
                     turno.withPermit {
-                        try {
-                            fila.analisis = Comparar.analizar(kaori.servidor, fila.manga.id)
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            fila.error = errorFuente(e.message, e::class.simpleName.orEmpty().contains("Timeout"))
-                        }
+                        analizarFila(kaori.servidor, fila)
                     }
                     estado.hechas++
                 }
@@ -140,6 +142,7 @@ fun PantallaComparar(p: Pantalla.Comparar) {
     }
 
     val total = estado.filas.size
+    val alcance = rememberCoroutineScope()
     Column(Modifier.fillMaxSize()) {
         Cabecera("Comparar: ${p.consulta}", alVolver = { navegacion.volver() })
         if (total == 0) {
@@ -152,7 +155,9 @@ fun PantallaComparar(p: Pantalla.Comparar) {
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 22.dp),
         )
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 14.dp).arrastrable(lista), lista, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(estado.filas, key = { it.fuente.id }) { fila -> FilaFuente(fila, fila.fuente.titulo(fuentes)) }
+            items(estado.filas, key = { it.fuente.id }) { fila ->
+                FilaFuente(fila, fila.fuente.titulo(fuentes)) { alcance.launch { fila.error = null; analizarFila(kaori.servidor, fila) } }
+            }
             item {
                 Text("La calidad se mide descargando 2 páginas del capítulo más reciente de cada fuente. Más ancho = imagen más nítida.",
                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -162,8 +167,26 @@ fun PantallaComparar(p: Pantalla.Comparar) {
     }
 }
 
+/** One source's analysis; a connection that didn't get through is tried once more (a phone switching networks). */
+private suspend fun analizarFila(servidor: kaori.nucleo.servidor.Servidor, fila: FilaComparacion) {
+    for (intento in 1..2) {
+        try {
+            fila.analisis = Comparar.analizar(servidor, fila.manga.id)
+            fila.error = null
+            return
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (intento == 1 && sinConexion(e.message)) { delay(2_000); continue }
+            fila.error = errorFuente(e.message, e::class.simpleName.orEmpty().contains("Timeout"))
+            return
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun FilaFuente(fila: FilaComparacion, nombreFuente: String) {
+private fun FilaFuente(fila: FilaComparacion, nombreFuente: String, alReintentar: () -> Unit) {
     val navegacion = LocalNavegacion.current
     val a = fila.analisis
     Row(
@@ -174,7 +197,9 @@ private fun FilaFuente(fila: FilaComparacion, nombreFuente: String) {
     ) {
         Portada(fila.manga.portada, fila.manga.titulo, Modifier.size(64.dp, 92.dp), difuminada(fila.manga), anchoMaximo = 160)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The badges wrap under the name on a phone instead of squeezing it
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(nombreFuente, fontWeight = FontWeight.Bold)
                 fila.insignias.forEach { Distintivo(it) }
             }
@@ -188,6 +213,7 @@ private fun FilaFuente(fila: FilaComparacion, nombreFuente: String) {
                 fila.error != null -> {
                     Text("No se pudo analizar esta fuente")
                     Text(fila.error!!, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = alReintentar, contentPadding = PaddingValues(horizontal = 0.dp)) { Text("Reintentar") }
                 }
                 else -> Text("Analizando…")
             }

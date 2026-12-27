@@ -50,23 +50,20 @@ import kotlinx.serialization.json.put
  *  so the screens can recognise the cases as Kaori 1 does ("Cloudflare", "timeout", "No chapters found"). */
 class ErrorServidor(mensaje: String) : Exception(mensaje)
 
-/** Source settings that hide adult series (see [Suwayomi.desbloquearAdulto]). */
-private val PREF_CLASIFICACION = regexUnicode("content.?rating|clasificaci[oó]n de contenido")
-private val PREF_ADULTOS = regexUnicode("nsfw|\\+18|adult|er[oó]tic|hentai|madur")
-private val PREF_OCULTAR = regexUnicode("ocultar|hide|esconder|block|bloquear")
 // Some sources hide adult series from searches unless their own filter says otherwise (LectorXD's
 // "Contenido +18" starts at "Solo general"): searches pick the option that includes everything
-private val FILTRO_ADULTOS = regexUnicode("\\+?18|adult|nsfw|er[oó]tic|madur|mature|hentai|smut")
-private val OPCION_TODO = regexUnicode("^\\s*(todo|todos|all|ambos|both|any|cualquiera|incluir|mostrar todo|show all)\\s*$")
+/** A source's filter that hides adult series (searches open it, see filtrosBusqueda). */
+val FILTRO_ADULTOS = regexUnicode("\\+?18|adult|nsfw|er[oó]tic|madur|mature|hentai|smut")
+val OPCION_TODO = regexUnicode("^\\s*(todo|todos|all|ambos|both|any|cualquiera|incluir|mostrar todo|show all)\\s*$")
 
 /** What a series whose source is no longer installed shows as its source. */
 const val FUENTE_QUITADA = "Fuente ya no instalada"
 
-/** Kaori's connection to its Suwayomi server (GraphQL at /api/graphql), as Kaori 1's integrations/suwayomi.py. */
+/** Kaori's connection to its Suwayomi server (GraphQL at /api/graphql), as Kaori 1's integrations/suwayomi.py: the PC's [Servidor]. */
 class Suwayomi(
     val base: String = "http://127.0.0.1:4567",
     http: HttpClient? = null,
-) {
+) : Servidor {
     private val http = (http ?: HttpClient()).config {
         // A slow source (Ikigai listing 200+ chapters) needs more than the usual 10 s
         install(HttpTimeout) { requestTimeoutMillis = 60_000 }
@@ -76,7 +73,7 @@ class Suwayomi(
     private val cerrojoFiltros = Mutex()
 
     /** "/api/v1/manga/1/thumbnail" -> "http://127.0.0.1:4567/api/v1/manga/1/thumbnail". */
-    fun url(ruta: String?): String? = when {
+    override fun url(ruta: String?): String? = when {
         ruta.isNullOrBlank() -> null
         ruta.startsWith("http://") || ruta.startsWith("https://") -> ruta
         else -> base.trimEnd('/') + "/" + ruta.trimStart('/')
@@ -105,7 +102,7 @@ class Suwayomi(
     private fun vars(bloque: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit) = buildJsonObject(bloque)
 
     /** A page (or any file the server gives) as it comes: to measure image quality. */
-    suspend fun bytes(direccion: String): ByteArray {
+    override suspend fun bytes(direccion: String): ByteArray {
         val r = http.get(url(direccion) ?: direccion)
         if (r.status.value !in 200..299) throw ErrorServidor("La fuente respondió ${r.status.value}")
         return r.bodyAsBytes()
@@ -121,11 +118,11 @@ class Suwayomi(
 
     // --- Series ---
 
-    suspend fun biblioteca(): List<Manga> =
+    override suspend fun biblioteca(): List<Manga> =
         consulta(Consultas.BIBLIOTECA).obj("mangas").arr("nodes").map(::manga)
 
     /** The series with its chapters, asked to its site (the server saves both). */
-    suspend fun manga(id: Int): Manga {
+    override suspend fun manga(id: Int): Manga {
         val datos = consulta(Consultas.MANGA, vars { put("id", id) }).obj("fetchMangaAndChapters")
         val serie = manga(datos.getValue("manga"))
         val lista = capitulos(datos["chapters"])
@@ -134,23 +131,23 @@ class Suwayomi(
 
     /** The series and its chapters as the server last saw them, without asking the site (no internet,
      *  site down). Null if the server never loaded its chapters. */
-    suspend fun mangaGuardada(id: Int): Manga? = mangaBD(id)?.takeIf { it.capitulos.isNotEmpty() }
+    override suspend fun mangaGuardada(id: Int): Manga? = mangaBD(id)?.takeIf { it.capitulos.isNotEmpty() }
 
     /** The series as the server's database has it (its chapters may be none yet). Null if unknown. */
-    suspend fun mangaBD(id: Int): Manga? {
+    override suspend fun mangaBD(id: Int): Manga? {
         val nodo = consulta(Consultas.MANGA_GUARDADA, vars { put("id", id) })["manga"] as? JsonObject ?: return null
         val serie = manga(nodo)
         return serie.copy(conexionCapitulos = ConexionCapitulos(serie.capitulos, serie.capitulos.size))
     }
 
     /** The chapters the server has saved (no request to the site). */
-    suspend fun capitulosGuardados(mangaId: Int): ConexionCapitulos =
+    override suspend fun capitulosGuardados(mangaId: Int): ConexionCapitulos =
         json.decodeFromJsonElement(
             ConexionCapitulos.serializer(),
             consulta(Consultas.CAPITULOS, vars { put("mangaId", mangaId) }).getValue("chapters"),
         )
 
-    suspend fun capitulosDescargados(): List<SerieDescargada> {
+    override suspend fun capitulosDescargados(): List<SerieDescargada> {
         val porSerie = LinkedHashMap<Int, Triple<String, String, MutableList<Capitulo>>>()
         for (nodo in consulta(Consultas.CAPITULOS_DESCARGADOS).obj("chapters").arr("nodes")) {
             val o = nodo.jsonObject
@@ -170,7 +167,7 @@ class Suwayomi(
         }.sortedBy { pliegue(it.titulo) }
     }
 
-    suspend fun datosCalendario(ids: List<Int>): List<SerieCalendario> {
+    override suspend fun datosCalendario(ids: List<Int>): List<SerieCalendario> {
         if (ids.isEmpty()) return emptyList()
         val nodos = consulta(Consultas.CALENDARIO, vars { put("ids", buildJsonArray { ids.forEach { add(JsonPrimitive(it)) } }) })
             .obj("mangas").arr("nodes")
@@ -200,24 +197,24 @@ class Suwayomi(
     private fun nombreFuente(o: JsonObject): String =
         (o["source"] as? JsonObject)?.texto("displayName")?.replace(" (ES)", "") ?: FUENTE_QUITADA
 
-    suspend fun ponerEnBiblioteca(id: Int, enBiblioteca: Boolean): Manga =
+    override suspend fun ponerEnBiblioteca(id: Int, enBiblioteca: Boolean): Manga =
         manga(consulta(Consultas.EN_BIBLIOTECA, vars { put("id", id); put("inLibrary", enBiblioteca) }).obj("updateManga").getValue("manga"))
 
-    suspend fun descripciones(ids: List<Int>): Map<Int, String> {
+    override suspend fun descripciones(ids: List<Int>): Map<Int, String> {
         if (ids.isEmpty()) return emptyMap()
         return consulta(Consultas.DESCRIPCIONES, vars { put("ids", enteros(ids)) }).obj("mangas").arr("nodes")
             .associate { it.jsonObject.getValue("id").jsonPrimitive.int to it.jsonObject.texto("description").orEmpty() }
     }
 
     /** Which source each series comes from (server database, no network). */
-    suspend fun fuentesDeMangas(ids: List<Int>): Map<Int, String> {
+    override suspend fun fuentesDeMangas(ids: List<Int>): Map<Int, String> {
         if (ids.isEmpty()) return emptyMap()
         return consulta(Consultas.FUENTES_DE_MANGAS, vars { put("ids", enteros(ids)) }).obj("mangas").arr("nodes")
             .associate { it.jsonObject.getValue("id").jsonPrimitive.int to it.jsonObject.texto("sourceId").orEmpty() }
     }
 
     /** Title, genres and source of these series as the server has them (no request to the sites). */
-    suspend fun mangasPorId(ids: List<Int>): List<Manga> {
+    override suspend fun mangasPorId(ids: List<Int>): List<Manga> {
         if (ids.isEmpty()) return emptyList()
         return consulta(Consultas.MANGAS_POR_ID, vars { put("ids", enteros(ids)) }).obj("mangas").arr("nodes").map(::manga)
     }
@@ -227,14 +224,14 @@ class Suwayomi(
         (consulta(Consultas.FUENTE_DE_MANGA, vars { put("id", id) })["manga"] as? JsonObject)?.get("source") as? JsonObject
 
     /** Every series the server knows with its genres: (source id, genres). For the +18 statistics. */
-    suspend fun generosPorFuente(): List<Pair<String, List<String>>> =
+    override suspend fun generosPorFuente(): List<Pair<String, List<String>>> =
         consulta(Consultas.GENEROS).obj("mangas").arr("nodes").map {
             val o = it.jsonObject
             o.texto("sourceId").orEmpty() to o.lista("genre")
         }
 
     /** Every series the server knows: (title, genres). For learning BL/GL titles. */
-    suspend fun titulosYGeneros(): List<Pair<String, List<String>>> =
+    override suspend fun titulosYGeneros(): List<Pair<String, List<String>>> =
         consulta(Consultas.TITULOS_Y_GENEROS).obj("mangas").arr("nodes").map {
             val o = it.jsonObject
             o.texto("title").orEmpty() to o.lista("genre")
@@ -242,31 +239,31 @@ class Suwayomi(
 
     /** Asks the series' site for its genres (the server keeps them). Note: like Kaori 1, this marks the
      *  series as loaded without its chapters; the series page asks for them when there are none. */
-    suspend fun generosDe(mangaId: Int): List<String> =
+    override suspend fun generosDe(mangaId: Int): List<String> =
         ((consulta(Consultas.GENEROS_DE, vars { put("id", mangaId) })["fetchManga"] as? JsonObject)
             ?.get("manga") as? JsonObject)?.lista("genre").orEmpty()
 
     // --- Sources ---
 
-    suspend fun fuentes(): List<Fuente> =
+    override suspend fun fuentes(): List<Fuente> =
         consulta(Consultas.FUENTES).obj("sources").arr("nodes")
             .map { json.decodeFromJsonElement(Fuente.serializer(), it) }
             .map { it.copy(icono = url(it.icono)) }
 
     /** The languages chosen in Explorar (kept on the server, like Kaori 1); null if never chosen. */
-    suspend fun idiomasExplorar(): List<String>? =
+    override suspend fun idiomasExplorar(): List<String>? =
         metasGlobales()[CLAVE_IDIOMAS]?.let { runCatching { json.decodeFromString(ListSerializer(String.serializer()), it) }.getOrNull() }
 
-    suspend fun ponerIdiomasExplorar(idiomas: List<String>) =
+    override suspend fun ponerIdiomasExplorar(idiomas: List<String>) =
         ponerMetaGlobal(CLAVE_IDIOMAS, json.encodeToString(ListSerializer(String.serializer()), idiomas))
 
     /** One page of a source. Searches get the source's adult filter opened (see [filtrosBusqueda]). */
-    suspend fun paginaFuente(
+    override suspend fun paginaFuente(
         fuenteId: String,
-        tipo: TipoListado = TipoListado.POPULAR,
-        pagina: Int = 1,
-        texto: String? = null,
-        filtros: JsonArray? = null,
+        tipo: TipoListado,
+        pagina: Int,
+        texto: String?,
+        filtros: JsonArray?,
     ): PaginaFuente {
         val cambios = if (tipo == TipoListado.SEARCH && filtros.isNullOrEmpty()) filtrosBusqueda(fuenteId) else filtros
         val datos = consulta(Consultas.PAGINA_FUENTE, vars {
@@ -282,7 +279,7 @@ class Suwayomi(
         )
     }
 
-    suspend fun filtrosFuente(fuenteId: String): List<Filtro> =
+    override suspend fun filtrosFuente(fuenteId: String): List<Filtro> =
         consulta(Consultas.FILTROS_FUENTE, vars { put("id", fuenteId) }).obj("source").arr("filters").map(::filtro)
 
     private fun filtro(nodo: JsonElement): Filtro {
@@ -319,7 +316,7 @@ class Suwayomi(
         return cambios.takeIf { it.isNotEmpty() }
     }
 
-    suspend fun preferenciasFuente(fuenteId: String): List<PreferenciaFuente> =
+    override suspend fun preferenciasFuente(fuenteId: String): List<PreferenciaFuente> =
         consulta(Consultas.PREFERENCIAS_FUENTE, vars { put("id", fuenteId) }).obj("source").arr("preferences")
             .mapIndexed { posicion, nodo ->
                 val o = nodo.jsonObject
@@ -339,7 +336,7 @@ class Suwayomi(
                 )
             }
 
-    suspend fun cambiarPreferencia(fuenteId: String, posicion: Int, tipo: String, valor: JsonElement) {
+    override suspend fun cambiarPreferencia(fuenteId: String, posicion: Int, tipo: String, valor: JsonElement) {
         val campo = when (tipo) {
             "SwitchPreference" -> "switchState"
             "CheckBoxPreference" -> "checkBoxState"
@@ -354,41 +351,15 @@ class Suwayomi(
         })
     }
 
-    /** Some extensions hide +18 series behind their own settings (Ikigai "Mostrar contenido NSFW", MangaDex
-     *  "Clasificación de contenido" without Erótico/Pornográfico, MangaOni "Ocultar contenido +18"): turn
-     *  everything on, so every source lists all its series and Kaori's own +18 setting decides what is seen.
-     *  Returns what it changed, for the log. */
-    suspend fun desbloquearAdulto(fuente: Fuente): List<String> {
-        val cambios = mutableListOf<String>()
-        for (pref in preferenciasFuente(fuente.id)) {
-            val titulo = "${pref.titulo} ${pref.clave.orEmpty()}"
-            if (pref.tipo == "MultiSelectListPreference" && PREF_CLASIFICACION.containsMatchIn(titulo)) {
-                val todo = pref.valoresEntradas
-                val actual = (pref.valor as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
-                if (todo.isNotEmpty() && actual.toSet() != todo.toSet()) {
-                    cambiarPreferencia(fuente.id, pref.posicion, pref.tipo, JsonArray(todo.map(::JsonPrimitive)))
-                    cambios += "«${pref.titulo}» con todo el contenido"
-                }
-            } else if ((pref.tipo == "SwitchPreference" || pref.tipo == "CheckBoxPreference") && PREF_ADULTOS.containsMatchIn(titulo)) {
-                val deseado = !PREF_OCULTAR.containsMatchIn(titulo)  // "mostrar +18" on, "ocultar +18" off
-                if ((pref.valor as? JsonPrimitive)?.booleanOrNull != deseado) {
-                    cambiarPreferencia(fuente.id, pref.posicion, pref.tipo, JsonPrimitive(deseado))
-                    cambios += "«${pref.titulo}» = $deseado"
-                }
-            }
-        }
-        return cambios
-    }
-
     // --- Extensions ---
 
     /** Asks the extension repositories again and lists everything (installed or not). */
-    suspend fun extensiones(): List<Extension> =
+    override suspend fun extensiones(): List<Extension> =
         consulta(Consultas.EXTENSIONES).obj("fetchExtensions").arr("extensions")
             .map { json.decodeFromJsonElement(Extension.serializer(), it) }
             .map { it.copy(icono = url(it.icono)) }
 
-    suspend fun cambiarExtension(paquete: String, instalar: Boolean = false, actualizar: Boolean = false, desinstalar: Boolean = false): Extension {
+    override suspend fun cambiarExtension(paquete: String, instalar: Boolean, actualizar: Boolean, desinstalar: Boolean): Extension {
         val nodo = consulta(Consultas.CAMBIAR_EXTENSION, vars {
             put("pkgName", paquete)
             if (instalar) put("install", true)
@@ -400,7 +371,7 @@ class Suwayomi(
 
     // --- Reading ---
 
-    suspend fun paginasCapitulo(capituloId: Int): PaginasCapitulo {
+    override suspend fun paginasCapitulo(capituloId: Int): PaginasCapitulo {
         val datos = consulta(Consultas.PAGINAS_CAPITULO, vars { put("chapterId", capituloId) }).obj("fetchChapterPages")
         val capitulo = datos.obj("chapter")
         val manga = capitulo.obj("manga")
@@ -414,7 +385,7 @@ class Suwayomi(
     }
 
     /** Read / bookmarked / last page read of one chapter; returns it with the series' unread count. */
-    suspend fun cambiarCapitulo(id: Int, leido: Boolean? = null, marcado: Boolean? = null, ultimaPagina: Int? = null): Pair<Capitulo, Int> {
+    override suspend fun cambiarCapitulo(id: Int, leido: Boolean?, marcado: Boolean?, ultimaPagina: Int?): Pair<Capitulo, Int> {
         val nodo = consulta(Consultas.CAMBIAR_CAPITULO, vars {
             put("id", id)
             leido?.let { put("isRead", it) }
@@ -426,7 +397,7 @@ class Suwayomi(
     }
 
     /** Several chapters read / unread in one request. */
-    suspend fun cambiarCapitulos(ids: List<Int>, leido: Boolean): List<Capitulo> {
+    override suspend fun cambiarCapitulos(ids: List<Int>, leido: Boolean): List<Capitulo> {
         if (ids.isEmpty()) return emptyList()
         return capitulos(consulta(Consultas.CAMBIAR_CAPITULOS, vars { put("ids", enteros(ids)); put("isRead", leido) })
             .obj("updateChapters")["chapters"])
@@ -434,19 +405,19 @@ class Suwayomi(
 
     // --- Downloads ---
 
-    suspend fun estadoDescargas(): EstadoDescargas =
+    override suspend fun estadoDescargas(): EstadoDescargas =
         json.decodeFromJsonElement(EstadoDescargas.serializer(), consulta(Consultas.ESTADO_DESCARGAS).getValue("downloadStatus"))
 
-    suspend fun encolar(capituloId: Int) { consulta(Consultas.ENCOLAR, vars { put("id", capituloId) }) }
-    suspend fun encolarVarios(ids: List<Int>) { if (ids.isNotEmpty()) consulta(Consultas.ENCOLAR_VARIOS, vars { put("ids", enteros(ids)) }) }
-    suspend fun quitarDeCola(capituloId: Int) { consulta(Consultas.QUITAR_DE_COLA, vars { put("id", capituloId) }) }
-    suspend fun reordenar(capituloId: Int, posicion: Int) { consulta(Consultas.REORDENAR, vars { put("chapterId", capituloId); put("to", posicion) }) }
-    suspend fun vaciarCola() { consulta(Consultas.VACIAR_COLA) }
-    suspend fun iniciarDescargas() { consulta(Consultas.INICIAR_DESCARGAS) }
-    suspend fun pararDescargas() { consulta(Consultas.PARAR_DESCARGAS) }
+    override suspend fun encolar(capituloId: Int) { consulta(Consultas.ENCOLAR, vars { put("id", capituloId) }) }
+    override suspend fun encolarVarios(ids: List<Int>) { if (ids.isNotEmpty()) consulta(Consultas.ENCOLAR_VARIOS, vars { put("ids", enteros(ids)) }) }
+    override suspend fun quitarDeCola(capituloId: Int) { consulta(Consultas.QUITAR_DE_COLA, vars { put("id", capituloId) }) }
+    override suspend fun reordenar(capituloId: Int, posicion: Int) { consulta(Consultas.REORDENAR, vars { put("chapterId", capituloId); put("to", posicion) }) }
+    override suspend fun vaciarCola() { consulta(Consultas.VACIAR_COLA) }
+    override suspend fun iniciarDescargas() { consulta(Consultas.INICIAR_DESCARGAS) }
+    override suspend fun pararDescargas() { consulta(Consultas.PARAR_DESCARGAS) }
 
     /** Deletes a downloaded chapter from disk; returns how many downloads its series keeps. */
-    suspend fun borrarDescarga(capituloId: Int): Int =
+    override suspend fun borrarDescarga(capituloId: Int): Int =
         consulta(Consultas.BORRAR_DESCARGA, vars { put("id", capituloId) }).obj("deleteDownloadedChapter").obj("chapters")
             .obj("manga")["downloadCount"]?.jsonPrimitive?.intOrNull ?: 0
 
@@ -483,9 +454,7 @@ class Suwayomi(
         const val CLAVE_DIRECCION = "webUI_readingDirection"
         const val CLAVE_IDIOMAS = "webUI_browseLanguages"
 
-        /** The sources Kaori shows: the chosen languages ("es" also takes "es-419"), plus the local source. */
-        fun fuentesVisibles(todas: List<Fuente>, idiomas: List<String>): List<Fuente> =
-            todas.filter { it.idioma in idiomas || it.idioma.substringBefore('-') in idiomas || it.id == Fuente.LOCAL }
+        fun fuentesVisibles(todas: List<Fuente>, idiomas: List<String>): List<Fuente> = Servidor.fuentesVisibles(todas, idiomas)
     }
 }
 

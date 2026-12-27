@@ -6,7 +6,7 @@ import kaori.nucleo.modelos.Manga
 import kaori.nucleo.modelos.TipoListado
 import kaori.nucleo.red.Reloj
 import kaori.nucleo.red.RelojSistema
-import kaori.nucleo.servidor.Suwayomi
+import kaori.nucleo.servidor.Servidor
 import kaori.nucleo.texto.SIMILITUD_MINIMA
 import kaori.nucleo.texto.coincidenciaFlexible
 import kaori.nucleo.texto.consultasMasFlexibles
@@ -36,7 +36,7 @@ sealed interface EventoBusqueda {
  * like the series; results show as they arrive; a source that doesn't answer in [TIEMPO_FUENTE_MS] found
  * nothing. Free text is one plain search, accent-tolerant.
  */
-class BuscadorGlobal(private val servidor: Suwayomi, private val reloj: Reloj = RelojSistema) {
+class BuscadorGlobal(private val servidor: Servidor, private val reloj: Reloj = RelojSistema) {
     // Source id -> the ids it returns for any query (some broken searches always give "featured" series)
     private val fijos = HashMap<String, CompletableDeferred<Set<Int>>>()
     private val cerrojo = Mutex()

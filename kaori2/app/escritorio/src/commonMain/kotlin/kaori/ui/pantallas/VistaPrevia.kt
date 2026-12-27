@@ -1,5 +1,11 @@
 package kaori.ui.pantallas
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
+import kaori.ui.comun.LocalEstrecha
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -65,6 +71,8 @@ import kotlinx.coroutines.CancellationException
 private const val PAGINAS_VISTA_PREVIA = 10
 private val ANCHO_TESELA = 170.dp
 private val ALTO_TESELA = 250.dp
+private val ANCHO_TESELA_MOVIL = 128.dp
+private val ALTO_TESELA_MOVIL = 190.dp
 /** Narrower originals are scanlation stamps, not art. */
 private const val ANCHO_MINIMO_ORIGINAL = 300
 
@@ -96,34 +104,48 @@ fun VistaPrevia(capitulo: Capitulo, abiertaAlInicio: Boolean, difuminar: Boolean
         }
     }
 
-    Column(modifier.fillMaxWidth().panel().padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val estrecha = LocalEstrecha.current
+    val ancho = if (estrecha) ANCHO_TESELA_MOVIL else ANCHO_TESELA
+    val alto = if (estrecha) ALTO_TESELA_MOVIL else ALTO_TESELA
+    Column(modifier.fillMaxWidth().panel().padding(horizontal = if (estrecha) 14.dp else 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Outlined.AutoStories, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
                 Text("VISTA PREVIA", style = MaterialTheme.typography.labelMedium, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(capitulo.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(capitulo.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            TextButton(onClick = { alAbrir(0) }) { Text("Leer desde el inicio") }
-            TextButton(onClick = { abierta = !abierta }) { Text(if (abierta) "Ocultar" else "Ver vista previa") }
+            if (!estrecha) {
+                TextButton(onClick = { alAbrir(0) }) { Text("Leer desde el inicio") }
+                TextButton(onClick = { abierta = !abierta }) { Text(if (abierta) "Ocultar" else "Ver vista previa") }
+            }
+        }
+        // A phone: the strip first (as a webtoon app's first-episode peek), then one wide button to start
+        if (estrecha) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { alAbrir(0) }, Modifier.weight(1f)) {
+                Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp)); Text("  Leer desde el inicio", maxLines = 1)
+            }
+            OutlinedButton(onClick = { abierta = !abierta }) { Text(if (abierta) "Ocultar" else "Ver páginas", maxLines = 1) }
         }
         AnimatedVisibility(abierta, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             val lista = urls
             when {
                 fallo != null -> Text(fallo!!, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
-                lista == null -> Box(Modifier.fillMaxWidth().height(ALTO_TESELA), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                lista == null -> Box(Modifier.fillMaxWidth().height(alto), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 else -> {
-                    val anchoPx = with(LocalDensity.current) { ANCHO_TESELA.roundToPx() }
+                    val anchoPx = with(LocalDensity.current) { ancho.roundToPx() }
                     val visibles = visibles(lista.size, paginas)
                     val fila = rememberLazyListState()
-                    LazyRow(Modifier.fillMaxWidth().height(ALTO_TESELA + 8.dp).arrastrable(fila, horizontal = true), fila,
+                    LazyRow(Modifier.fillMaxWidth().height(alto + 8.dp).arrastrable(fila, horizontal = true), fila,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(visibles, key = { it }) { i ->
                             LaunchedEffect(lista[i]) {
                                 if (i in paginas) return@LaunchedEffect
                                 paginas[i] = try { cargador.cargar(lista[i], anchoPx) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
                             }
-                            Tesela(paginas[i], i + 1, cargando = i !in paginas, difuminar = difuminar) { alAbrir(i) }
+                            Tesela(paginas[i], i + 1, cargando = i !in paginas, difuminar = difuminar, ancho = ancho, alto = alto) { alAbrir(i) }
                         }
                     }
                 }
@@ -144,13 +166,13 @@ private fun visibles(total: Int, paginas: Map<Int, PaginaDecodificada?>): List<I
 }
 
 @Composable
-private fun Tesela(p: PaginaDecodificada?, numero: Int, cargando: Boolean, difuminar: Boolean, alPulsar: () -> Unit) {
+private fun Tesela(p: PaginaDecodificada?, numero: Int, cargando: Boolean, difuminar: Boolean, ancho: Dp, alto: Dp, alPulsar: () -> Unit) {
     val fuente = remember { MutableInteractionSource() }
     val encima by fuente.collectIsHoveredAsState()
     val escala by animateFloatAsState(if (encima) 1.04f else 1f)
     val forma = RoundedCornerShape(12.dp)
     Box(
-        Modifier.padding(4.dp).size(ANCHO_TESELA, ALTO_TESELA)
+        Modifier.padding(4.dp).size(ancho, alto)
             .graphicsLayer { scaleX = escala; scaleY = escala }
             .clip(forma).background(MaterialTheme.colorScheme.surfaceVariant)
             .border(if (encima) 2.dp else 1.dp, if (encima) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.08f), forma)
@@ -163,7 +185,7 @@ private fun Tesela(p: PaginaDecodificada?, numero: Int, cargando: Boolean, difum
         } else if (cargando) CircularProgressIndicator(Modifier.align(Alignment.Center).size(28.dp), strokeWidth = 3.dp)
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(48.dp)
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
-        Text(if (encima) "Leer desde aquí" else "Pág. $numero", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+        Text(if (encima) "Leer desde aquí" else "$numero", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
             color = Color.White, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
     }
 }

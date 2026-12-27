@@ -25,6 +25,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -61,9 +65,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -144,9 +146,10 @@ fun TarjetaManga(
             .background(fondo)
             .onPointerEvent(PointerEventType.Enter) { encima = true }
             .onPointerEvent(PointerEventType.Exit) { encima = false }
-            .combinedClickable(onClick = alPulsar)
+            // Touch: holding a card is the PC's right click
+            .combinedClickable(onLongClick = alClicDerecho, onClick = alPulsar)
             .onPointerEvent(PointerEventType.Press) { e ->
-                if (e.button == PointerButton.Secondary) alClicDerecho?.invoke()
+                if (e.boton == BotonPuntero.Secundario) alClicDerecho?.invoke()
             }
             .padding(6.dp),
     ) {
@@ -214,16 +217,38 @@ fun <T> FilaHorizontal(
 
 @Composable
 fun Cabecera(titulo: String, detalle: String = "", alVolver: (() -> Unit)? = null, acciones: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (alVolver != null) ConAyuda("Volver") { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } }
-        Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp).weight(1f, fill = false))
-        Spacer(Modifier.weight(1f))
-        if (detalle.isNotEmpty()) {
-            Text(detalle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 10.dp))
+    // A phone upright: the title on its own line, the actions under it (sliding sideways if they don't fit)
+    if (LocalEstrecha.current) {
+        Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (alVolver != null) IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") }
+                Text(titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp).weight(1f))
+            }
+            if (detalle.isNotEmpty()) Text(detalle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) { acciones() }
         }
-        acciones()
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // The title whole (up to half the width); the actions in what's left, sliding sideways if they don't fit
+        val maximo = maxWidth * 0.5f
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (alVolver != null) ConAyuda("Volver") { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver") } }
+            Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp).widthIn(max = maximo))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                    if (detalle.isNotEmpty()) {
+                        Text(detalle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp))
+                    }
+                    acciones()
+                }
+            }
+        }
     }
 }
 
@@ -239,13 +264,13 @@ fun Cargando(texto: String? = null, modifier: Modifier = Modifier.fillMaxSize())
 @Composable
 fun Aviso(
     titulo: String, texto: String? = null, accion: String? = null, alPulsar: () -> Unit = {}, modifier: Modifier = Modifier.fillMaxSize(),
-    secundaria: String? = null, alSecundaria: () -> Unit = {},
+    secundaria: String? = null, alSecundaria: () -> Unit = {}, tercera: String? = null, alTercera: () -> Unit = {},
 ) {
     Column(modifier.padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(titulo, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         if (texto != null) {
             Text(texto, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp).width(560.dp))
+                modifier = Modifier.padding(top = 8.dp).widthIn(max = 560.dp))
         }
         if (accion != null || secundaria != null) {
             Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -253,6 +278,7 @@ fun Aviso(
                 if (secundaria != null) androidx.compose.material3.OutlinedButton(onClick = alSecundaria) { Text(secundaria) }
             }
         }
+        if (tercera != null) androidx.compose.material3.TextButton(onClick = alTercera, modifier = Modifier.padding(top = 6.dp)) { Text(tercera) }
     }
 }
 
@@ -273,11 +299,15 @@ fun Etiqueta(texto: String, modifier: Modifier = Modifier, alPulsar: (() -> Unit
 /** Toggle group like Kaori 1's ("Todos / Sin leer / Descargados"). */
 @Composable
 fun Selector(opciones: List<String>, elegida: Int, alElegir: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)).padding(3.dp)) {
+    // Too many for the width (a phone): it slides sideways; an option never breaks into a letter per line.
+    // Not when it already sits in something that slides (a header's row of actions): that has no width to fill
+    BoxWithConstraints(modifier) {
+    Row(Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+        .then(if (constraints.hasBoundedWidth) Modifier.horizontalScroll(rememberScrollState()) else Modifier).padding(3.dp)) {
         opciones.forEachIndexed { i, o ->
             Text(
                 o,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false,
                 color = if (i == elegida) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp))
                     .background(if (i == elegida) MaterialTheme.colorScheme.primary else Color.Transparent)
@@ -285,6 +315,7 @@ fun Selector(opciones: List<String>, elegida: Int, alElegir: (Int) -> Unit, modi
             )
         }
     }
+}
 }
 
 /** A choice shown as a button with its current value that opens the list (Kaori 1's drop-downs). */
@@ -324,6 +355,13 @@ fun Punto(color: Color, modifier: Modifier = Modifier) = Box(modifier.size(8.dp)
 
 /** How opaque the glass behind text is over the user's background image (Apariencia › Opacidad de los paneles). */
 val LocalAlfaPanel = compositionLocalOf { 0.62f }
+
+/** A narrow window: a phone upright (under 600 dp wide). Screens stack what sits side by side on the PC. */
+val LocalEstrecha = compositionLocalOf { false }
+/** A low window: a phone on its side (under 520 dp high). */
+val LocalBaja = compositionLocalOf { false }
+/** A touch screen (Android): no pointer resting on things, so what the PC shows on hover is always shown or a tap away. */
+val LocalTactil = compositionLocalOf { false }
 
 /** The glass's colour: the theme's base at the chosen opacity. */
 val colorPanel: Color @Composable get() = MaterialTheme.colorScheme.surface.copy(alpha = LocalAlfaPanel.current)

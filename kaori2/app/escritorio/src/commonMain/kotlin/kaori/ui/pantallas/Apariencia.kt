@@ -1,6 +1,15 @@
 package kaori.ui.pantallas
 
+import androidx.compose.material3.OutlinedTextField
+import kaori.app.AccesoRed
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import kaori.ui.comun.LocalEstrecha
 import kaori.nucleo.filtros.ClaseFuente
+import kaori.ui.comun.hayCarpetas
+import kaori.ui.comun.LocalTactil
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.background
@@ -72,8 +81,8 @@ private val ACENTOS = listOf(0xFFB79CFFL, 0xFF8FD0FFL, 0xFFFF9EC7L, 0xFF8FE3B0L,
 /** Bases for the panels: Kaori's black, night blue, plum, forest, graphite, wine. */
 private val BASES = listOf(BASE_KAORI, 0xFF141B2DL, 0xFF221733L, 0xFF13211BL, 0xFF202024L, 0xFF2A1219L)
 
-/** Elegir una imagen del disco (fondo de Kaori); null si se cancela. */
-expect fun elegirImagen(): String?
+/** Elegir una imagen del disco (fondo de Kaori): su ruta, solo si se elige una. */
+expect fun elegirImagen(alElegir: (String) -> Unit)
 
 /** Apariencia (Kaori 1's): +18, BL/GL, colours, background image, hidden series; and the reader's options. */
 @Composable
@@ -90,7 +99,8 @@ fun PantallaApariencia() {
     Column(Modifier.fillMaxSize()) {
         Cabecera("Apariencia", alVolver = { navegacion.volver() })
         val desplazamiento = rememberScrollState()
-        Column(Modifier.fillMaxSize().verticalScroll(desplazamiento).arrastrable(desplazamiento).padding(horizontal = 28.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(desplazamiento).arrastrable(desplazamiento)
+            .padding(horizontal = if (LocalEstrecha.current) 12.dp else 28.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Grupo("Diseño") { SeccionDiseno() }
             Grupo("Ambiente por pantalla") { SeccionAmbiente() }
             Grupo("Música") { SeccionMusica() }
@@ -117,7 +127,7 @@ fun PantallaApariencia() {
                     Text(hexDe(a.colorPaneles), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text("Opacidad de los paneles: ${(a.opacidadPaneles * 100).roundToInt()} %", style = MaterialTheme.typography.labelMedium)
-                Slider(a.opacidadPaneles.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(opacidadPaneles = v.toDouble()) } }, valueRange = 0.2f..1f, modifier = Modifier.width(360.dp))
+                Slider(a.opacidadPaneles.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(opacidadPaneles = v.toDouble()) } }, valueRange = 0.2f..1f, modifier = Modifier.widthIn(max = 360.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("El fondo de la barra lateral, los paneles detrás del texto y las etiquetas. Si eliges un color claro, el texto pasa a oscuro.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
@@ -126,7 +136,7 @@ fun PantallaApariencia() {
             }
             Grupo("Imagen de fondo") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { elegirImagen()?.let { ruta -> kaori.ajustes.cambiar { it.copy(fondo = ruta) } } }) { Text("Elegir imagen…") }
+                    OutlinedButton(onClick = { elegirImagen { ruta -> kaori.ajustes.cambiar { it.copy(fondo = ruta) } } }) { Text("Elegir imagen…") }
                     if (a.fondo != null) OutlinedButton(onClick = { kaori.ajustes.cambiar { it.copy(fondo = null) } }) { Text("Quitar") }
                     Text(a.fondo ?: "Sin imagen", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                 }
@@ -139,7 +149,7 @@ fun PantallaApariencia() {
                         }
                     }
                     Text("Oscurecer el fondo: ${(a.oscurecerFondo * 100).toInt()} %", style = MaterialTheme.typography.labelMedium)
-                    Slider(a.oscurecerFondo.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(oscurecerFondo = v.toDouble()) } }, valueRange = 0f..0.9f, modifier = Modifier.width(360.dp))
+                    Slider(a.oscurecerFondo.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(oscurecerFondo = v.toDouble()) } }, valueRange = 0f..0.9f, modifier = Modifier.widthIn(max = 360.dp))
                 }
             }
             Grupo("Contenido +18") {
@@ -147,11 +157,11 @@ fun PantallaApariencia() {
                 Selector(opciones.map { it.second }, opciones.indexOfFirst { it.first == a.contenidoAdulto }, { i ->
                     kaori.ajustes.cambiar { it.copy(contenidoAdulto = opciones[i].first) }; kaori.filtro.avisarCambio()
                 })
-                Text("«Difuminar» tapa las portadas +18 hasta que pasas el ratón por encima. «Ocultar» quita las fuentes «Solo +18» " +
+                Text((if (LocalTactil.current) "«Difuminar» tapa las portadas +18 (se ven al abrir la serie). " else "«Difuminar» tapa las portadas +18 hasta que pasas el ratón por encima. ") + "«Ocultar» quita las fuentes «Solo +18» " +
                     "y, de las mixtas, deja solo sus series generales; también en tus listas: Tus Lecturas (y «Continuar»), Calendario, " +
                     "Biblioteca, los contadores y los avisos. No se borra nada: vuelve todo con «Mostrar».",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                Text("Atajo: Ctrl+Shift+H oculta el contenido +18 al momento, desde cualquier pantalla, y lo vuelve a dejar como estaba.",
+                if (!LocalTactil.current) Text("Atajo: Ctrl+Shift+H oculta el contenido +18 al momento, desde cualquier pantalla, y lo vuelve a dejar como estaba.",
                     style = MaterialTheme.typography.labelMedium)
                 // How each source counts (changed in Explorar) and the series marked by hand
                 val fuentes by kaori.fuentes.collectAsState()
@@ -169,11 +179,11 @@ fun PantallaApariencia() {
                 }
                 // Hidden: not even the names of the series marked +18
                 val marcas = a.marcasAdulto.values.filter { !(it.adulto && a.contenidoAdulto == "ocultar") }.sortedBy { it.titulo.lowercase() }
-                Text(if (marcas.isEmpty()) "No has marcado ninguna serie (clic derecho en una portada › Marcar como contenido general / +18)"
+                Text(if (marcas.isEmpty()) "No has marcado ninguna serie (${if (LocalTactil.current) "mantén pulsada" else "clic derecho en"} una portada › Marcar como contenido general / +18)"
                     else "Series marcadas a mano: ${marcas.size}", style = MaterialTheme.typography.labelMedium)
                 for (marca in marcas) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(marca.titulo, modifier = Modifier.width(360.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(marca.titulo, modifier = Modifier.widthIn(max = 360.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (marca.adulto) "+18" else "General", style = MaterialTheme.typography.labelMedium,
                             color = if (marca.adulto) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary, modifier = Modifier.width(70.dp))
                         TextButton(onClick = { kaori.marcarSerie(marca.titulo, null) }) { Text("Quitar") }
@@ -186,7 +196,7 @@ fun PantallaApariencia() {
                     kaori.ajustes.cambiar { it.copy(modoRomance = opciones[i].clave) }; kaori.filtro.avisarCambio()
                 })
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(if (ocultas == 0) "No has ocultado ninguna serie" else "$ocultas series ocultas a mano (clic derecho › No mostrar esta serie)")
+                    Text(if (ocultas == 0) "No has ocultado ninguna serie" else "$ocultas series ocultas a mano (${if (LocalTactil.current) "mantener pulsada" else "clic derecho"} › No mostrar esta serie)")
                     if (ocultas > 0) OutlinedButton(onClick = { kaori.filtro.mostrarTodas(); ocultas = 0 }) { Text("Mostrar todas otra vez") }
                 }
             }
@@ -195,28 +205,33 @@ fun PantallaApariencia() {
                     kaori.ajustes.cambiar { it.copy(modoLector = MODOS_LECTOR[i]) }
                 })
                 Text("Lectura automática: ${a.velocidadLectura} px/s (tecla A; ↑ ↓ mientras lee)", style = MaterialTheme.typography.labelMedium)
-                Slider(a.velocidadLectura.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(velocidadLectura = v.toInt()) } }, valueRange = 20f..400f, modifier = Modifier.width(360.dp))
-                Text("Ancho de la tira: ${(a.anchoWebtoon * 100).roundToInt()} % (Ctrl + rueda o Ctrl +/− mientras lees; doble clic: todo el ancho)",
+                Slider(a.velocidadLectura.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(velocidadLectura = v.toInt()) } }, valueRange = 20f..400f, modifier = Modifier.widthIn(max = 360.dp))
+                Text("Ancho de la tira: ${(a.anchoWebtoon * 100).roundToInt()} % " + if (LocalTactil.current) "(en horizontal; en vertical va a todo el ancho; doble toque: todo el ancho)" else "(Ctrl + rueda o Ctrl +/− mientras lees; doble clic: todo el ancho)",
                     style = MaterialTheme.typography.labelMedium)
                 Slider(a.anchoWebtoon.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(anchoWebtoon = v.toDouble()) } },
-                    valueRange = ANCHO_WEBTOON_MIN.toFloat()..ANCHO_WEBTOON_MAX.toFloat(), modifier = Modifier.width(360.dp))
-                Text("Velocidad de la rueda: ${(a.velocidadRueda * 100).roundToInt()} %", style = MaterialTheme.typography.labelMedium)
-                Slider(a.velocidadRueda.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(velocidadRueda = v.toDouble()) } },
-                    valueRange = 0.25f..5f, modifier = Modifier.width(360.dp))
+                    valueRange = ANCHO_WEBTOON_MIN.toFloat()..ANCHO_WEBTOON_MAX.toFloat(), modifier = Modifier.widthIn(max = 360.dp))
+                if (!LocalTactil.current) {
+                    Text("Velocidad de la rueda: ${(a.velocidadRueda * 100).roundToInt()} %", style = MaterialTheme.typography.labelMedium)
+                    Slider(a.velocidadRueda.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(velocidadRueda = v.toDouble()) } },
+                        valueRange = 0.25f..5f, modifier = Modifier.widthIn(max = 360.dp))
+                }
             }
-            Grupo("Tus datos de Kaori 1") { DatosKaori1() }
+            // Android has no Kaori 1, no folders to open and no server of its own: those parts are the PC's
+            val tactil = LocalTactil.current
+            if (!tactil) Grupo("Tus datos de Kaori 1") { DatosKaori1() }
             Grupo("Copias de tus datos") {
                 val carpeta = kaori.carpetaDatos / "copias"
                 Text("Cada día Kaori guarda una copia de Tus Lecturas, el progreso, el tracker, los avisos, las series ocultas, " +
                     "los ajustes y la Galería (se quedan las 7 últimas). Si algo se estropea, cada copia es un .zip con los archivos " +
                     "de la carpeta «usuario»: con Kaori cerrado, sácalos de ahí y ponlos en su sitio.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                OutlinedButton(onClick = { abrirEnlace("file:///" + carpeta.toString().replace('\\', '/').replace(" ", "%20")) }) { Text("Abrir la carpeta de copias") }
+                if (hayCarpetas) OutlinedButton(onClick = { abrirEnlace("file:///" + carpeta.toString().replace('\\', '/').replace(" ", "%20")) }) { Text("Abrir la carpeta de copias") }
             }
-            Grupo("Espacio en disco") { SeccionCache() }
+            if (kaori.cachePaginas != null || !tactil) Grupo("Espacio en disco") { SeccionCache() }
             Grupo("Actualizaciones") { SeccionActualizaciones() }
-            Grupo("Servidor") { Servidor() }
-            Grupo("Progreso en el servidor") {
+            if (!tactil) Grupo("Servidor") { Servidor() }
+            if (!tactil && kaori.accesoRed != null) Grupo("Acceso desde tu red") { SeccionAccesoRed() }
+            if (!tactil) Grupo("Progreso en el servidor") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Switch(a.sincronizarProgreso, { v -> kaori.ajustes.cambiar { it.copy(sincronizarProgreso = v) } })
                     Text("  Marcar capítulos leídos y la última página en el servidor", modifier = Modifier.padding(start = 6.dp))
@@ -259,7 +274,7 @@ private fun DatosKaori1() {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         val origen = m?.desde?.toPath() ?: cercana
         if (origen != null) OutlinedButton(onClick = { traer(origen) }) { Text(if (m != null) "Traer otra vez" else "Traer mis datos") }
-        OutlinedButton(onClick = { elegirCarpeta("Carpeta de Kaori 1 (donde está Kaori.exe)")?.let { traer(it.toPath()) } }) { Text("Elegir otra carpeta…") }
+        OutlinedButton(onClick = { elegirCarpeta("Carpeta de Kaori 1 (donde está Kaori.exe)") { traer(it.toPath()) } }) { Text("Elegir otra carpeta…") }
     }
     Text("Se suman a lo de Kaori 2 sin borrar nada: de cada serie queda la lectura más reciente, y la carpeta de Kaori 1 no se toca.",
         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
@@ -287,14 +302,92 @@ private fun Servidor() {
     }
 }
 
-/** Choose a folder (null if cancelled). */
-expect fun elegirCarpeta(titulo: String): String?
+/** Choose a folder: its path, only if one is chosen. */
+expect fun elegirCarpeta(titulo: String, alElegir: (String) -> Unit)
 
 @Composable
 private fun Grupo(titulo: String, contenido: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().panel().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         contenido()
+    }
+}
+
+/**
+ * The PC opened to other devices of the user's network (an iPhone, where Kaori can't be installed): the server's own
+ * web interface, behind a user and password the user chooses here. Kaori keeps only the password's fingerprint.
+ */
+@Suppress("DEPRECATION")
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SeccionAccesoRed() {
+    val kaori = LocalKaori.current
+    val portapapeles = androidx.compose.ui.platform.LocalClipboardManager.current
+    val red = kaori.accesoRed ?: return
+    val a by kaori.ajustes.valores.collectAsState()
+    var usuario by remember { mutableStateOf(a.redUsuario.ifEmpty { "kaori" }) }
+    var clave by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var abierta by remember { mutableStateOf(red.abierta) }
+    val nota = MaterialTheme.typography.labelMedium
+    val gris = MaterialTheme.colorScheme.onSurfaceVariant
+
+    fun abrir(huella: String) {
+        error = red.aplicar(true, usuario.trim(), huella)
+        if (error == null) kaori.ajustes.cambiar { it.copy(redAbierta = true, redUsuario = usuario.trim(), redHuella = huella) }
+        abierta = red.abierta
+        clave = ""
+    }
+
+    Text("Para leer desde un iPhone, una tablet u otro dispositivo conectado a tu misma red (Wi-Fi o cable del mismo router), " +
+        "con la web del servidor de Kaori: tu biblioteca, tus extensiones y los capítulos descargados. Funciona mientras " +
+        "Kaori 2 esté abierto en este PC.", color = gris, style = nota)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(abierta, { v ->
+            if (v) {
+                if (a.redHuella.isNotEmpty() && clave.isEmpty() && usuario.trim() == a.redUsuario) abrir(a.redHuella)
+                else if (clave.length < 4) error = "Escribe primero una contraseña (4 caracteres o más)"
+                else abrir(AccesoRed.huella(usuario.trim(), clave))
+            } else {
+                red.aplicar(false, "", ""); abierta = false; error = null
+                kaori.ajustes.cambiar { it.copy(redAbierta = false) }
+            }
+        })
+        Text("  Abrir a otros dispositivos de mi red", modifier = Modifier.padding(start = 6.dp))
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(usuario, { usuario = it.take(40) }, label = { Text("Usuario") }, singleLine = true, modifier = Modifier.width(200.dp))
+        OutlinedTextField(clave, { clave = it.take(100) }, label = { Text(if (a.redHuella.isEmpty()) "Contraseña" else "Contraseña nueva") },
+            singleLine = true, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            modifier = Modifier.width(220.dp))
+        if (abierta) OutlinedButton(onClick = {
+            if (clave.length < 4) error = "La contraseña necesita 4 caracteres o más" else abrir(AccesoRed.huella(usuario.trim(), clave))
+        }) { Text("Cambiar") }
+    }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = nota) }
+    if (abierta) {
+        val direcciones = remember(abierta) { red.direcciones() }
+        if (!red.webPreparada) {
+            Text("Reinicia Kaori 2 una vez: su servidor prepara la web al arrancar (la descarga la primera vez).",
+                color = MaterialTheme.colorScheme.primary, style = nota)
+        }
+        if (direcciones.isEmpty()) Text("No encontré la dirección de este PC en tu red: ¿está conectado al router?", color = gris, style = nota)
+        else {
+            Text("En el otro dispositivo, abre en el navegador:", style = nota)
+            direcciones.forEachIndexed { i, d ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(d, fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal, style = MaterialTheme.typography.titleMedium)
+                    }
+                    androidx.compose.material3.TextButton(onClick = { portapapeles.setText(androidx.compose.ui.text.AnnotatedString(d)); kaori.avisar("Dirección copiada") }) { Text("Copiar") }
+                }
+            }
+            Text("Te pedirá el usuario y la contraseña de aquí. Si la dirección deja de funcionar, vuelve a mirarla aquí: " +
+                "el router puede darle otra a este PC (para que no cambie, resérvala para este PC en el router).", color = gris, style = nota)
+        }
+        Text("La primera vez Windows puede preguntar si Kaori 2 puede usar la red: permítelo solo en redes privadas. " +
+            "Si el otro dispositivo no llega, revisa que tu red esté marcada como privada en Windows.", color = gris, style = nota)
     }
 }
 
@@ -306,25 +399,38 @@ private fun SeccionActualizaciones() {
     val kaori = LocalKaori.current
     val a = kaori.actualizaciones
     val estado by (a?.estado ?: SIN_ACTUALIZACIONES).collectAsState()
-    Text("Versión $VERSION_KAORI2", fontWeight = FontWeight.SemiBold)
+    Text("Versión ${a?.version ?: VERSION_KAORI2}", fontWeight = FontWeight.SemiBold)
     val texto = when (val e = estado) {
         EstadoActualizacion.Nada -> "Kaori 2 busca actualizaciones sola un rato después de abrirse y una vez al día."
         EstadoActualizacion.Buscando -> "Buscando…"
         is EstadoActualizacion.AlDia -> "Está al día (revisado ${fechaHora(e.cuando / 1000.0)})."
         is EstadoActualizacion.Descargando -> "Descargando la versión ${e.version}… ${(e.fraccion * 100).roundToInt()} %"
-        is EstadoActualizacion.Lista -> "La versión ${e.version} está descargada: se instala al cerrar Kaori 2." +
+        is EstadoActualizacion.Lista -> "La versión ${e.version} está descargada: ${a?.comoSeInstala ?: "se instala al cerrar Kaori 2"}." +
             if (e.notas.isNotBlank()) "\nNovedades: ${e.notas}" else ""
         is EstadoActualizacion.Fallo -> e.texto
         EstadoActualizacion.NoDisponible -> "Esta copia (abierta desde el proyecto) no se actualiza sola."
     }
     Text(texto, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-    (estado as? EstadoActualizacion.Descargando)?.let { LinearProgressIndicator(progress = { it.fraccion }, modifier = Modifier.width(360.dp)) }
+    (estado as? EstadoActualizacion.Descargando)?.let { LinearProgressIndicator(progress = { it.fraccion }, modifier = Modifier.widthIn(max = 360.dp)) }
     if (a != null && estado != EstadoActualizacion.NoDisponible) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (estado is EstadoActualizacion.Lista) {
-            Button(onClick = { a.reiniciarYActualizar() }) { Text("Reiniciar y actualizar") }
+            Button(onClick = { a.reiniciarYActualizar() }) { Text(a.botonInstalar) }
         } else {
             OutlinedButton(onClick = { kaori.alcance.launch { a.buscar(manual = true) } },
                 enabled = estado !is EstadoActualizacion.Buscando && estado !is EstadoActualizacion.Descargando) { Text("Buscar actualizaciones") }
+        }
+    }
+    // Android: the permission to install, which some bank apps (Yape) won't open beside; looked at again every
+    // couple of seconds, so coming back from Android's settings shows the change
+    if (a != null) {
+        var permiso by remember { mutableStateOf(a.tienePermisoInstalar) }
+        LaunchedEffect(Unit) { while (true) { delay(2_000); permiso = a.tienePermisoInstalar } }
+        if (permiso) {
+            Text("Kaori tiene permiso para instalar apps (solo lo usa para instalar sus propias actualizaciones). Algunas apps de banco, " +
+                "como Yape, no abren mientras una app de fuera de Play Store lo tenga: quítalo aquí cuando termines de actualizar. " +
+                "Android lo vuelve a pedir la próxima vez que toques «Instalar».",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+            OutlinedButton(onClick = { a.quitarPermisoInstalar() }) { Text("Quitar el permiso de instalar apps") }
         }
     }
 }
@@ -352,13 +458,16 @@ private fun SeccionCache() {
 }
 
 /** The look: a visual novel's title screen or the classic side bar; the intro; the title's three cards. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SeccionDiseno() {
     val kaori = LocalKaori.current
     val a by kaori.ajustes.valores.collectAsState()
+    val tactil = LocalTactil.current
     Selector(listOf("Novela visual", "Clásico"), if (a.clasico) 1 else 0, { i -> kaori.ajustes.cambiar { it.copy(diseno = if (i == 1) "clasico" else "vn") } })
     Text(if (a.clasico) "La barra lateral con los nombres e Inicio con el carrusel y las filas de cada fuente."
-        else "Inicio es una pantalla de título con la ilustración entera; las demás pantallas llevan una barra de iconos que se abre al pasar el ratón. " +
+        else "Inicio es una pantalla de título con la ilustración entera; las demás pantallas llevan una barra de iconos" +
+            (if (tactil) " (abajo en vertical, al lado en horizontal). " else " que se abre al pasar el ratón. ") +
             "El Inicio de antes está en Descubrir.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(a.introLogo, { v -> kaori.ajustes.cambiar { it.copy(introLogo = v) } })
@@ -366,9 +475,10 @@ private fun SeccionDiseno() {
     }
     if (!a.clasico) {
         Text("Tarjetas de la pantalla de título", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Wraps on a phone instead of squeezing the third one
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val elegidas = (a.tarjetasTitulo + listOf("continuar", "parati", "ranking")).take(3)
-            for (n in 0 until 3) {
+            for (n in 0 until 3) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${n + 1}.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Desplegable(TARJETAS_TITULO, elegidas[n], { t ->
                     kaori.ajustes.cambiar { x -> x.copy(tarjetasTitulo = elegidas.toMutableList().also { it[n] = t }) }
@@ -383,6 +493,7 @@ private val OPACIDADES = listOf("" to "Opacidad general", "0.35" to "Paneles 35 
     "0.8" to "Paneles 80 %", "0.95" to "Paneles 95 %")
 
 /** Each screen's mood: its background, its music, petals and how opaque its panels are. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SeccionAmbiente() {
     val kaori = LocalKaori.current
@@ -393,12 +504,15 @@ private fun SeccionAmbiente() {
     for ((clave, nombre) in PANTALLAS_AMBIENTE) {
         val amb = a.ambiente(clave)
         fun cambiar(nuevo: Ambiente) = kaori.ajustes.cambiar { it.copy(ambientes = it.ambientes + (clave to nuevo)) }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(nombre, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(170.dp))
+        // A phone: the screen's name on its line, its choices wrapping under it
+        val estrecha = LocalEstrecha.current
+        FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(nombre, fontWeight = FontWeight.SemiBold, modifier = if (estrecha) Modifier.fillMaxWidth().padding(top = 8.dp) else Modifier.width(170.dp))
             if (clave != "lector") {
                 Desplegable(listOf("general" to "Fondo general", "serie" to "Ilustración de la serie", "propio" to "Imagen propia…", "ninguno" to "Sin imagen"),
                     amb.fondo, { f ->
-                        if (f == "propio") elegirImagen()?.let { ruta -> cambiar(amb.copy(fondo = "propio", fondoPropio = ruta)) }
+                        if (f == "propio") elegirImagen { ruta -> cambiar(amb.copy(fondo = "propio", fondoPropio = ruta)) }
                         else cambiar(amb.copy(fondo = f))
                     })
             }
@@ -408,8 +522,10 @@ private fun SeccionAmbiente() {
                     cambiar(if (m.startsWith("pista:")) amb.copy(musica = "pista", pista = m.removePrefix("pista:")) else amb.copy(musica = m, pista = null))
                 })
             if (clave != "lector") {
-                Switch(amb.petalos, { v -> cambiar(amb.copy(petalos = v)) })
-                Text("Pétalos", style = MaterialTheme.typography.labelLarge)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Switch(amb.petalos, { v -> cambiar(amb.copy(petalos = v)) })
+                    Text("Pétalos", style = MaterialTheme.typography.labelLarge)
+                }
                 Desplegable(OPACIDADES, amb.opacidad?.toString() ?: "", { o -> cambiar(amb.copy(opacidad = o.toDoubleOrNull())) })
             }
             if (amb.fondo == "propio" && amb.fondoPropio != null && clave != "lector") Text(amb.fondoPropio.substringAfterLast('\\').substringAfterLast('/'),
@@ -431,7 +547,7 @@ private fun SeccionMusica() {
         OutlinedButton(onClick = { abrirSalaMusica(navegacion) }) { Text("Abrir la sala de música") }
     }
     Text("Volumen: ${(a.volumenMusica * 100).roundToInt()} %", style = MaterialTheme.typography.labelMedium)
-    Slider(a.volumenMusica.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(volumenMusica = v.toDouble()) } }, modifier = Modifier.width(360.dp))
+    Slider(a.volumenMusica.toFloat(), { v -> kaori.ajustes.cambiar { it.copy(volumenMusica = v.toDouble()) } }, modifier = Modifier.widthIn(max = 360.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(a.musicaAleatoria, { v -> kaori.ajustes.cambiar { it.copy(musicaAleatoria = v) } })
         Text("  Orden aleatorio", modifier = Modifier.padding(start = 6.dp))

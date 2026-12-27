@@ -6,14 +6,18 @@ plugins {
     kotlin("plugin.compose")
     kotlin("plugin.serialization")
     id("org.jetbrains.compose")
+    id("com.android.library")
 }
 
 val ktor = "3.2.3"
 val coil = "3.3.0"
 
 kotlin {
-    // Windows first; an android() target joins later and shares commonMain
+    // Windows (desktopMain) and Android (androidMain, used by :movil) share commonMain: the screens
     jvm("desktop") {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+    androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
 
@@ -51,6 +55,20 @@ kotlin {
                 implementation("com.tianscar.javasound:jaad:0.9.4")
             }
         }
+        androidMain.dependencies {
+            implementation("io.ktor:ktor-client-okhttp:$ktor")
+            implementation("androidx.core:core:1.15.0")  // FileProvider (copy and share pictures)
+        }
+    }
+}
+
+android {
+    namespace = "kaori.escritorio"
+    compileSdk = 36
+    defaultConfig { minSdk = 28 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }
 

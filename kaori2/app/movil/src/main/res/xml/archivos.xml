@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the FileProvider may hand out: only the app's own data (captures, gallery, backgrounds) -->
+<paths>
+    <files-path name="datos" path="datos/" />
+    <cache-path name="cache" path="." />
+</paths>

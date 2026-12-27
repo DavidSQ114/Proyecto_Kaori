@@ -13,6 +13,11 @@ data class ValoresAjustes(
     /** mostrar / difuminar / ocultar (+18). A new install starts with it hidden (for everyone); each user turns it
      *  on in Apariencia › Contenido +18 or with Ctrl+Shift+H. Existing ajustes.json files keep theirs (they save it). */
     val contenidoAdulto: String = "ocultar",
+    /** The PC opened to other devices of the user's network (Apariencia › Acceso desde tu red): the user, and
+     *  [AccesoRed.huella] of the user and password (the password itself is never kept). */
+    val redAbierta: Boolean = false,
+    val redUsuario: String = "",
+    val redHuella: String = "",
     /** webtoon / pagina / doble */
     val modoLector: String = "webtoon",
     /** Page mode's direction: ltr / rtl (manga: the next page is on the left). */

@@ -1,6 +1,8 @@
 package kaori.ui.lector
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +57,7 @@ fun AyudaAtajos(alCerrar: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.width(640.dp).background(Color(0xF2141218), RoundedCornerShape(16.dp)).padding(24.dp),
+            Modifier.widthIn(max = 640.dp).fillMaxWidth().background(Color(0xF2141218), RoundedCornerShape(16.dp)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text("Atajos del lector", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

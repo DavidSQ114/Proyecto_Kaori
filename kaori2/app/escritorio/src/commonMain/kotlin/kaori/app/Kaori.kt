@@ -26,6 +26,7 @@ import kaori.nucleo.modelos.Extension
 import kaori.nucleo.modelos.Fuente
 import kaori.nucleo.modelos.Manga
 import kaori.nucleo.red.ColaAniList
+import kaori.nucleo.servidor.Servidor
 import kaori.nucleo.servidor.Suwayomi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,12 +81,19 @@ class Kaori(
     val cachePaginas: CachePaginas? = null,
     /** The background music (PC); null: none. */
     val musica: Musica? = null,
+    /** Where the series come from; null: the Suwayomi server at [urlServidor] (PC). Android gives its own engine. */
+    motor: Servidor? = null,
 ) {
-    private val _estadoServidor = MutableStateFlow<EstadoServidor>(EstadoServidor.Arrancando("Conectando con el servidor…"))
+    /** Android: the extensions run inside Kaori (no server to connect to). */
+    private val conMotorPropio = motor != null
+    private val textoArranque = if (conMotorPropio) "Preparando las extensiones…" else "Conectando con el servidor…"
+    private val _estadoServidor = MutableStateFlow<EstadoServidor>(EstadoServidor.Arrancando(textoArranque))
     /** Until it's [EstadoServidor.Listo] the window shows the start screen (Kaori 1's splash). */
     val estadoServidor: StateFlow<EstadoServidor> = _estadoServidor
     /** Whether Kaori 2 runs the server itself (Apariencia › Reiniciar el servidor). */
     val servidorEsPropio: Boolean get() = servidorPropio?.propio == true
+    /** The door for other devices of the user's network (the PC only). */
+    val accesoRed: AccesoRed? get() = servidorPropio?.accesoRed
     val servidorInterno: Boolean get() = servidorPropio?.interno == true
     /** Extensions are Kaori 1's too (Explorar › Extensiones says so). */
     val servidorDeKaori1: Boolean get() = servidorPropio?.deKaori1 == true
@@ -95,7 +103,7 @@ class Kaori(
     private val usuario = Almacen(sistema, carpetaDatos / "usuario")
 
     val ajustes = Ajustes(usuario)
-    val servidor = Suwayomi(urlServidor)
+    val servidor: Servidor = motor ?: Suwayomi(urlServidor)
     private val colaAniList = ColaAniList()
     val anilist = AniList(colaAniList, cacheAniList)
     val portadasHd = PortadasAniList(colaAniList, cache, alcance)
@@ -223,7 +231,7 @@ class Kaori(
     suspend fun cargarFuentes() {
         val todas = servidor.fuentes()
         val idiomas = runCatching { servidor.idiomasExplorar() }.getOrNull() ?: listOf("es")
-        _fuentes.value = Suwayomi.fuentesVisibles(todas, idiomas).filter { it.id != Fuente.LOCAL }.sortedBy { it.nombre.lowercase() }
+        _fuentes.value = Servidor.fuentesVisibles(todas, idiomas).filter { it.id != Fuente.LOCAL }.sortedBy { it.nombre.lowercase() }
         // Some extensions hide +18 series behind their own settings: open them (Kaori decides what is seen)
         for (f in _fuentes.value.filter { it.configurable }) alcance.launch {
             runCatching { servidor.desbloquearAdulto(f) }.getOrNull()?.forEach { println("[fuentes] ${f.nombre}: $it") }
@@ -274,7 +282,7 @@ class Kaori(
 
     private suspend fun prepararServidor(reiniciar: Boolean): Boolean {
         val s = servidorPropio ?: run { _estadoServidor.value = EstadoServidor.Listo; return true }
-        _estadoServidor.value = EstadoServidor.Arrancando(if (reiniciar) "Reiniciando el servidor…" else "Conectando con el servidor…")
+        _estadoServidor.value = EstadoServidor.Arrancando(if (reiniciar) "Reiniciando el servidor…" else textoArranque)
         val avance: (String) -> Unit = { _estadoServidor.value = EstadoServidor.Arrancando(it) }
         val error = runCatching { if (reiniciar) s.reiniciar(avance) else s.asegurar(avance) }.getOrElse { it.message ?: it.toString() }
         if (error != null) {
@@ -414,7 +422,7 @@ class Kaori(
             while (true) {
                 runCatching { a.buscar(manual = false) }.onFailure { println("[actualizar] ${it.message}") }
                 (a.estado.value as? EstadoActualizacion.Lista)?.let {
-                    avisar("Kaori 2 se actualizó a la versión ${it.version}: se instala al cerrar (o en Apariencia › Actualizaciones)")
+                    avisar("Kaori 2 se actualizó a la versión ${it.version}: ${a.comoSeInstala} (o en Apariencia › Actualizaciones)")
                     return@launch
                 }
                 delay(24 * 3_600_000L)

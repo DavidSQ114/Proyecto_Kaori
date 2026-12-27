@@ -141,7 +141,9 @@ class ReproductorMusica(private val dir: File) : Musica {
         despertar()
     }
 
-    override fun elegirYAnadir(): Int {
+    override fun elegirYAnadir(alTerminar: (Int) -> Unit) = alTerminar(elegirYAnadirYa())
+
+    private fun elegirYAnadirYa(): Int {
         val dialogo = FileDialog(null as Frame?, "Añadir música a Kaori", FileDialog.LOAD).apply { isMultipleMode = true }
         dialogo.setFilenameFilter { _, nombre -> nombre.substringAfterLast('.').lowercase() in FORMATOS_MUSICA }
         dialogo.isVisible = true

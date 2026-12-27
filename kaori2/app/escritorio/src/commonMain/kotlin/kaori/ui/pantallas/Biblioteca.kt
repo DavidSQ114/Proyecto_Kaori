@@ -1,5 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package kaori.ui.pantallas
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import kaori.ui.comun.LocalEstrecha
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -112,14 +117,14 @@ fun PantallaBiblioteca() {
         }) {
             OutlinedTextField(
                 buscar, { buscar = it }, singleLine = true,
-                placeholder = { Text("Buscar en tu biblioteca", style = MaterialTheme.typography.bodyMedium) },
+                placeholder = { Text(if (LocalEstrecha.current) "Buscar…" else "Buscar en tu biblioteca", style = MaterialTheme.typography.bodyMedium, maxLines = 1) },
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 trailingIcon = if (buscar.isNotEmpty()) ({
                     ConAyuda("Borrar") { IconButton(onClick = { buscar = "" }) { Icon(Icons.Default.Close, "Borrar") } }
                 }) else null,
                 textStyle = MaterialTheme.typography.bodyMedium,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.width(280.dp)
+                modifier = Modifier.width(if (LocalEstrecha.current) 190.dp else 280.dp)
                     .onKeyEvent { if (it.type == KeyEventType.KeyUp && it.key == Key.Escape) { buscar = ""; true } else false },
             )
             ConAyuda("Tamaño de las tarjetas: ${tamano.second.first}") {
@@ -147,12 +152,14 @@ fun PantallaBiblioteca() {
         }
         val conteo = lista.groupingBy { estado(it) }.eachCount()
         val opciones = listOf<EstadoLectura?>(null) + EstadoLectura.entries
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // A phone: the +18 filter goes under the tabs
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = if (LocalEstrecha.current) 12.dp else 20.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Selector(
                 opciones.map { if (it == null) "Todas · ${lista.size}" else "${it.nombre} · ${conteo[it] ?: 0}" },
                 opciones.indexOf(pestana), { pestana = opciones[it] },
             )
-            Spacer(Modifier.weight(1f))
+            if (!LocalEstrecha.current) Spacer(Modifier.weight(1f))
             if (!ocultarAdulto) Selector(
                 MODOS_ADULTO_BIBLIOTECA.map { (clave, nombre) ->
                     when (clave) { "no" -> "$nombre · ${todas!!.size - adultas.size}"; "only" -> "$nombre · ${adultas.size}"; else -> nombre }

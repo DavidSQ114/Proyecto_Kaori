@@ -3,12 +3,16 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
+    id("com.android.library")
 }
 
 val ktor = "3.2.3"
 
 kotlin {
     jvm("desktop") {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+    androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
     }
 
@@ -29,5 +33,18 @@ kotlin {
                 implementation("io.ktor:ktor-client-okhttp:$ktor")
             }
         }
+        androidMain.dependencies {
+            implementation("io.ktor:ktor-client-okhttp:$ktor")
+        }
+    }
+}
+
+android {
+    namespace = "kaori.nucleo"
+    compileSdk = 36
+    defaultConfig { minSdk = 28 }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 }

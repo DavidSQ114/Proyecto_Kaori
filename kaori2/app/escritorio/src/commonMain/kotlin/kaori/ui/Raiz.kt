@@ -1,8 +1,19 @@
 package kaori.ui
 
 import kaori.nucleo.lecturas.EntradaHistorial
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import kaori.ui.comun.ConAyuda
+import kaori.ui.comun.LocalEstrecha
+import kaori.ui.comun.LocalBaja
+import kaori.ui.comun.LocalTactil
+import kaori.ui.comun.esTactil
+import kaori.ui.comun.tecladoVisible
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -147,6 +158,7 @@ fun historialVisible(): List<EntradaHistorial> {
 @Composable
 fun capitulosNuevosVisibles(): Int = historialVisible().sumOf { it.capitulosNuevos }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Raiz(kaori: Kaori,ventana: ControlVentana?, navegacion: Navegacion = remember { Navegacion(Seccion.de(kaori.ajustes.actuales.seccion)) }) {
     val ajustes by kaori.ajustes.valores.collectAsState()
@@ -181,7 +193,10 @@ fun Raiz(kaori: Kaori,ventana: ControlVentana?, navegacion: Navegacion = remembe
     }
     var intro by remember { mutableStateOf(ajustes.introLogo) }
 
-    CompositionLocalProvider(LocalKaori provides kaori, LocalNavegacion provides navegacion, LocalAvisos provides avisos, LocalVentana provides ventana) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val ventanaEstrecha = maxWidth < 600.dp
+    CompositionLocalProvider(LocalKaori provides kaori, LocalNavegacion provides navegacion, LocalAvisos provides avisos, LocalVentana provides ventana,
+        LocalEstrecha provides ventanaEstrecha, LocalBaja provides (maxHeight < 520.dp), LocalTactil provides esTactil) {
         TemaKaori(ajustes.acento, ajustes.colorPaneles, (ambiente.opacidad ?: ajustes.opacidadPaneles).toFloat()) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 // The screen's background (the user's image by default), darkened so text stays readable
@@ -197,6 +212,8 @@ fun Raiz(kaori: Kaori,ventana: ControlVentana?, navegacion: Navegacion = remembe
                 FondoAmbiente(imagen, if (deSerie) serie!!.difuminar else ajustes.desenfocarFondo,
                     ajustes.oscurecerFondo.toFloat(), vivo = enTitulo, estrecha = estrecha, tira = deSerie && serie!!.ancha)
                 val servidor by kaori.estadoServidor.collectAsState()
+                // A phone draws under its status and navigation bars: the screens keep clear of them (the PC has none)
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 if (servidor != EstadoServidor.Listo) PantallaArranque(servidor) { kaori.reintentarServidor() }
                 else if (clasico) {
                     Row(Modifier.fillMaxSize()) {
@@ -206,18 +223,26 @@ fun Raiz(kaori: Kaori,ventana: ControlVentana?, navegacion: Navegacion = remembe
                 } else {
                     Crossfade(enTitulo, animationSpec = tween(350), label = "titulo") { titulo ->
                         if (titulo) PantallaTitulo()
+                        else if (ventanaEstrecha) Column(Modifier.fillMaxSize()) {
+                            // A phone upright: the sections along the bottom, where the thumb is
+                            Box(Modifier.weight(1f).fillMaxWidth()) { Contenido(navegacion, animar = true) }
+                            // Out of the way while the keyboard is up
+                            if (!tecladoVisible()) BarraInferior(navegacion)
+                        }
                         else Box(Modifier.fillMaxSize()) {
                             Box(Modifier.fillMaxSize().padding(start = ANCHO_BARRA_ICONOS)) { Contenido(navegacion, animar = true) }
                             BarraIconos(navegacion, Modifier.zIndex(1f))
                         }
                     }
                 }
+                }
                 if (ambiente.petalos && navegacion.lectura == null) Petalos()
                 if (servidor == EstadoServidor.Listo) navegacion.lectura?.let { androidx.compose.runtime.key(it) { Lector(it) } }
-                SnackbarHost(avisos, Modifier.align(Alignment.BottomCenter).padding(24.dp))
+                SnackbarHost(avisos, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp))
                 if (intro) IntroLogo { intro = false }
             }
         }
+    }
     }
 }
 
@@ -303,7 +328,7 @@ private fun PantallaArranque(estado: EstadoServidor, alReintentar: () -> Unit) {
             is EstadoServidor.Fallo -> {
                 Text("No se pudo iniciar Kaori", style = MaterialTheme.typography.titleLarge)
                 Text(estado.texto, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp).width(620.dp))
+                    modifier = Modifier.padding(top = 8.dp).widthIn(max = 620.dp))
                 Button(onClick = alReintentar, modifier = Modifier.padding(top = 18.dp)) { Text("Reintentar") }
             }
             EstadoServidor.Listo -> {}

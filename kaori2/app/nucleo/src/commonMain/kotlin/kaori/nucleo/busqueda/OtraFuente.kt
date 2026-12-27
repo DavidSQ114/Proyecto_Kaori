@@ -3,7 +3,7 @@ package kaori.nucleo.busqueda
 import kaori.nucleo.modelos.Capitulo
 import kaori.nucleo.modelos.Fuente
 import kaori.nucleo.modelos.Manga
-import kaori.nucleo.servidor.Suwayomi
+import kaori.nucleo.servidor.Servidor
 import kaori.nucleo.texto.mejorCoincidencia
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancel
@@ -25,7 +25,7 @@ data class CapituloEnOtraFuente(val fuente: Fuente, val manga: Manga, val capitu
  * closest result of each opened, and the chapter with the same number looked for in it. Gentle with the sites:
  * at most [CONSULTAS_A_LA_VEZ] chapter lists at a time, and it stops once [maximo] sources have the chapter.
  */
-class OtraFuente(private val servidor: Suwayomi, private val buscador: BuscadorGlobal = BuscadorGlobal(servidor)) {
+class OtraFuente(private val servidor: Servidor, private val buscador: BuscadorGlobal = BuscadorGlobal(servidor)) {
 
     /**
      * [excepto]: the source that failed (left out). [numero]: the chapter's number; 0 or less is a chapter without one

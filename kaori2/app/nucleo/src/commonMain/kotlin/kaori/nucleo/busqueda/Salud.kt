@@ -5,7 +5,7 @@ import kaori.nucleo.modelos.Fuente
 import kaori.nucleo.modelos.TipoListado
 import kaori.nucleo.red.Reloj
 import kaori.nucleo.red.RelojSistema
-import kaori.nucleo.servidor.Suwayomi
+import kaori.nucleo.servidor.Servidor
 import kaori.nucleo.texto.errorFuente
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
@@ -37,7 +37,7 @@ data class SaludFuente(
  * The sources' ranking (Kaori 1's integrations/health.py): Kaori's own numbers, since no extension repository
  * publishes ratings. Works (required) + speed 20 + catalogue 25 + image quality 30 + activity 25. Kept a day.
  */
-class Salud(private val servidor: Suwayomi, private val cache: Almacen?, private val reloj: Reloj = RelojSistema) {
+class Salud(private val servidor: Servidor, private val cache: Almacen?, private val reloj: Reloj = RelojSistema) {
     private val serializador = MapSerializer(String.serializer(), SaludFuente.serializer())
     private fun ahora() = reloj.epochMs() / 1000.0
 

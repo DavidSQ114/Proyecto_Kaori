@@ -140,11 +140,22 @@ fun errorAmigable(error: String?, esTiempoAgotado: Boolean = false): String {
     }
 }
 
+/** The network didn't reach the site at all (no internet, DNS, a dropped connection): worth one more try. */
+fun sinConexion(error: String?): Boolean {
+    val t = error.orEmpty()
+    return listOf("Failed to connect", "Unable to resolve host", "UnknownHost", "No address associated", "Connection reset",
+        "Network is unreachable", "connection abort", "Software caused connection abort").any { it in t }
+}
+
 /**
  * Kaori 2: [errorAmigable], and what it lets through raw (the server's "Exception while fetching data (…) :"
  * wrapper with its Java trace, a site that is down) said in words. For the comparison and the sources' ranking.
  */
 fun errorFuente(error: String?, esTiempoAgotado: Boolean = false): String {
+    if (sinConexion(error)) return "No se pudo conectar con el sitio: revisa la conexión a internet o prueba de nuevo"
+    // The extension's own hidden browser (Ikigai searches with one) gave up: the site's anti-bot check took too long
+    if (error?.contains("Timed out waiting for WebView") == true)
+        return "El sitio pidió su verificación anti-bots y el navegador de la extensión no terminó a tiempo; prueba de nuevo en un momento"
     val amigable = errorAmigable(error, esTiempoAgotado)
     if (amigable != (error ?: "").take(120)) return amigable
     val texto = error.orEmpty()

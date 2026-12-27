@@ -1,6 +1,7 @@
 package kaori.ui.pantallas
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -163,7 +164,7 @@ private fun Destacada(e: EntradaHistorial, ahora: Long, info: Manga?) {
                 modifier = Modifier.clickable { navegacion.abrir(Pantalla.Serie(e.mangaId, e.titulo)) })
             if (e.capitulosNuevos > 0) Insignia(capitulosNuevos(e.capitulosNuevos), Modifier.padding(start = 0.dp))
             Text(posicion(e), style = MaterialTheme.typography.titleMedium)
-            if (e.paginas > 0) LinearProgressIndicator(progress = { progreso(e) }, modifier = Modifier.width(360.dp))
+            if (e.paginas > 0) LinearProgressIndicator(progress = { progreso(e) }, modifier = Modifier.widthIn(max = 360.dp))
             Text("Leído ${duracion(e.segundos)} en total · ${haceCuanto((ahora / 1000 - e.leidoEn.toLong()).coerceAtLeast(0))}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             // Re-reading an earlier chapter: where you were stays one click away

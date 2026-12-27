@@ -1,6 +1,6 @@
 package kaori.nucleo.lecturas
 
-import kaori.nucleo.servidor.Suwayomi
+import kaori.nucleo.servidor.Servidor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -21,7 +21,7 @@ object Novedades {
     const val A_LA_VEZ = 2
 
     /** [solo]: just these series (the calendar's watch on their usual day); else the most recent [MAX_SERIES]. */
-    suspend fun buscar(historial: Historial, servidor: Suwayomi, solo: Set<Int>? = null): List<Novedad> = coroutineScope {
+    suspend fun buscar(historial: Historial, servidor: Servidor, solo: Set<Int>? = null): List<Novedad> = coroutineScope {
         val turno = Semaphore(A_LA_VEZ)
         historial.entradas().take(MAX_SERIES).filter { solo == null || it.mangaId in solo }.map { entrada ->
             async {

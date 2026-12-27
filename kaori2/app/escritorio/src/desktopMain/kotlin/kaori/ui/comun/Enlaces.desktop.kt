@@ -25,6 +25,8 @@ actual fun copiarImagen(ruta: String): Boolean = runCatching {
     true
 }.getOrDefault(false)
 
+actual val hayCarpetas: Boolean = true
+
 actual fun mostrarEnCarpeta(ruta: String) {
     runCatching { ProcessBuilder("explorer.exe", "/select,", File(ruta).absolutePath).start() }
 }

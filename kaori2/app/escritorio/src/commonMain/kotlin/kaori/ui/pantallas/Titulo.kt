@@ -1,6 +1,12 @@
 package kaori.ui.pantallas
 
 import androidx.compose.animation.animateColorAsState
+import kaori.ui.comun.LocalBaja
+import kaori.ui.comun.LocalEstrecha
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -53,7 +59,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
+import kaori.ui.comun.onPointerEvent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -141,36 +147,70 @@ fun PantallaTitulo() {
             }
         },
     ) {
+        val estrecha = LocalEstrecha.current
+        val baja = LocalBaja.current
+        val nombre = if (estrecha || baja) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium
+        // A phone upright: the name on top, the cards one under another and the menu as tiles, all sliding
+        if (estrecha) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text("Kaori", style = nombre.sobreImagen(), fontWeight = FontWeight.Light, letterSpacing = 3.sp)
+                            Text(" 2", style = nombre.sobreImagen().copy(color = MaterialTheme.colorScheme.primary), fontWeight = FontWeight.Bold)
+                            Text("  香り", style = MaterialTheme.typography.titleMedium.sobreImagen().copy(color = Color.White.copy(alpha = 0.8f)),
+                                modifier = Modifier.padding(bottom = 6.dp))
+                        }
+                        Text(saludo() + "  ·  " + when (nuevos) { 0 -> "Al día"; 1 -> "1 capítulo nuevo"; else -> "$nuevos capítulos nuevos" },
+                            style = MaterialTheme.typography.titleSmall.sobreImagen().copy(color = Color.White.copy(alpha = 0.88f)))
+                    }
+                    CampanaAvisos(navegacion)
+                    IconButton(onClick = { navegacion.abrir(Pantalla.Apariencia) }) { Icon(Icons.Default.Palette, "Ajustes", tint = Color.White) }
+                }
+                Spacer(Modifier.height(8.dp))
+                tarjetas.forEachIndexed { i, t -> TarjetaTitulo(t, foco == i, Modifier.fillMaxWidth(), acciones[i], alto = 150.dp) }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                    maxItemsInEachRow = 3) {
+                    menu.forEach { o -> BaldosaMenu(o, Modifier.weight(1f)) }
+                }
+                MiniReproductor { abrirSalaMusica(navegacion) }
+            }
+            return@Box
+        }
+        val margen = if (baja) 20.dp else 56.dp
         // Kaori's name and a line of what's new
-        Column(Modifier.align(Alignment.TopStart).padding(start = 56.dp, top = 40.dp)) {
+        Column(Modifier.align(Alignment.TopStart).padding(start = margen, top = if (baja) 14.dp else 40.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("Kaori", style = MaterialTheme.typography.displayMedium.sobreImagen(), fontWeight = FontWeight.Light, letterSpacing = 4.sp)
-                Text(" 2", style = MaterialTheme.typography.displayMedium.sobreImagen().copy(color = MaterialTheme.colorScheme.primary), fontWeight = FontWeight.Bold)
+                Text("Kaori", style = nombre.sobreImagen(), fontWeight = FontWeight.Light, letterSpacing = 4.sp)
+                Text(" 2", style = nombre.sobreImagen().copy(color = MaterialTheme.colorScheme.primary), fontWeight = FontWeight.Bold)
                 Text("  香り", style = MaterialTheme.typography.titleLarge.sobreImagen().copy(color = Color.White.copy(alpha = 0.8f)),
                     modifier = Modifier.padding(bottom = 10.dp))
             }
             Text(saludo() + "  ·  " + when (nuevos) { 0 -> "Al día con tus lecturas"; 1 -> "1 capítulo nuevo"; else -> "$nuevos capítulos nuevos" },
                 style = MaterialTheme.typography.titleSmall.sobreImagen().copy(color = Color.White.copy(alpha = 0.88f)), modifier = Modifier.padding(top = 2.dp))
         }
-        Row(Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.align(Alignment.TopEnd).padding(top = if (baja) 10.dp else 28.dp, end = if (baja) 16.dp else 32.dp), verticalAlignment = Alignment.CenterVertically) {
             CampanaAvisos(navegacion)
             ConAyuda("Ajustes") { IconButton(onClick = { navegacion.abrir(Pantalla.Apariencia) }) { Icon(Icons.Default.Palette, "Ajustes", tint = Color.White) } }
         }
 
         // The three cards
         Row(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 118.dp, start = 56.dp, end = 56.dp).widthIn(max = 1320.dp).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(22.dp),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = if (baja) 64.dp else 118.dp, start = margen, end = margen).widthIn(max = 1320.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(if (baja) 14.dp else 22.dp),
         ) {
             tarjetas.forEachIndexed { i, t ->
-                TarjetaTitulo(t, foco == i, Modifier.weight(1f), acciones[i])
+                TarjetaTitulo(t, foco == i, Modifier.weight(1f), acciones[i], alto = if (baja) 140.dp else 176.dp)
             }
         }
 
         // The menu along the bottom, and the music's player
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 56.dp, end = 32.dp, bottom = 38.dp),
+        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = margen, end = if (baja) 16.dp else 32.dp, bottom = if (baja) 14.dp else 38.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(30.dp), verticalAlignment = Alignment.CenterVertically) {
+            // On a phone on its side the words slide sideways instead of piling up
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(if (baja) 22.dp else 30.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 menu.forEachIndexed { i, o -> OpcionTitulo(o, foco == tarjetas.size + i) }
             }
             MiniReproductor { abrirSalaMusica(navegacion) }
@@ -226,10 +266,28 @@ private fun OpcionTitulo(o: OpcionMenu, enfocada: Boolean) {
     }
 }
 
+/** A menu word as a glass tile, for a phone upright (thumb-sized). */
+@Composable
+private fun BaldosaMenu(o: OpcionMenu, modifier: Modifier) {
+    val forma = RoundedCornerShape(14.dp)
+    Box(
+        modifier.height(54.dp).clip(forma).background(Color.Black.copy(alpha = 0.42f)).border(1.dp, Color.White.copy(alpha = 0.16f), forma)
+            .clickable(onClick = o.accion).padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(o.nombre, style = MaterialTheme.typography.labelLarge.sobreImagen(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (o.numero > 0) Text(" ${if (o.numero < 100) o.numero else "99+"}", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.padding(start = 4.dp).clip(RoundedCornerShape(6.dp))
+                    .background(MaterialTheme.colorScheme.primary).padding(horizontal = 5.dp))
+        }
+    }
+}
+
 /** One of the title's big cards: glass over the illustration, lifting a little under the pointer. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun TarjetaTitulo(tipo: String, enfocada: Boolean, modifier: Modifier, alPulsar: () -> Unit) {
+private fun TarjetaTitulo(tipo: String, enfocada: Boolean, modifier: Modifier, alPulsar: () -> Unit, alto: androidx.compose.ui.unit.Dp = 176.dp) {
     var encima by remember { mutableStateOf(false) }
     val activa = encima || enfocada
     val escala by animateFloatAsState(if (activa) 1.03f else 1f, tween(200))
@@ -237,7 +295,7 @@ private fun TarjetaTitulo(tipo: String, enfocada: Boolean, modifier: Modifier, a
     val borde by animateColorAsState(if (activa) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.18f), tween(200))
     val forma = RoundedCornerShape(18.dp)
     Box(
-        modifier.offset(y = subir).graphicsLayer { scaleX = escala; scaleY = escala }.height(176.dp).clip(forma)
+        modifier.offset(y = subir).graphicsLayer { scaleX = escala; scaleY = escala }.height(alto).clip(forma)
             .background(Color.Black.copy(alpha = if (activa) 0.55f else 0.42f)).border(1.5.dp, borde, forma)
             .onPointerEvent(PointerEventType.Enter) { encima = true }.onPointerEvent(PointerEventType.Exit) { encima = false }
             .clickable(onClick = alPulsar).padding(18.dp),

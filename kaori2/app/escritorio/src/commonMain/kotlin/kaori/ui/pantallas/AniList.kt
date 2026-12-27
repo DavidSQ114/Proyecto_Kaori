@@ -1,5 +1,10 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package kaori.ui.pantallas
 
+import androidx.compose.foundation.layout.FlowRow
+import kaori.ui.comun.LocalTactil
+import kaori.ui.comun.LocalEstrecha
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -213,13 +218,17 @@ fun PantallaRanking() {
                 kaori.ajustes.cambiar { it.copy(rankingOrden = ORDENES[i].first) }
             })
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // A phone: the filters wrap and the note goes on its own line under them
+        val estrecha = LocalEstrecha.current
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = if (estrecha) 14.dp else 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Desplegable(TIPOS, a.rankingTipo, { v -> kaori.ajustes.cambiar { it.copy(rankingTipo = v) } })
             if (a.contenidoAdulto != "ocultar") Desplegable(ADULTO_RANKING, a.rankingAdulto, { v -> kaori.ajustes.cambiar { it.copy(rankingAdulto = v) } })
             Desplegable(ROMANCE_RANKING, a.rankingRomance, { v -> kaori.ajustes.cambiar { it.copy(rankingRomance = v) } })
-            Spacer(Modifier.weight(1f))
-            Text("Datos de AniList · haz clic en uno para ver de qué trata y buscarlo en tus fuentes",
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!estrecha) Spacer(Modifier.weight(1f))
+            Text("Datos de AniList · ${if (LocalTactil.current) "toca" else "haz clic en"} uno para ver de qué trata y buscarlo en tus fuentes",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = if (estrecha) Modifier.fillMaxWidth() else Modifier)
         }
         Spacer(Modifier.height(8.dp))
         when {
