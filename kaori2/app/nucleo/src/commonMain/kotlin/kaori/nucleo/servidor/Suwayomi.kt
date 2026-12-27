@@ -175,7 +175,7 @@ class Suwayomi(
                 val o = nodo.jsonObject
                 val m = o.getValue("manga").jsonObject
                 LecturaServidor(
-                    mangaId = m.getValue("id").jsonPrimitive.int, titulo = m.texto("title").orEmpty(), portada = m.texto("thumbnailUrl"),
+                    mangaId = m.getValue("id").jsonPrimitive.int, titulo = m.texto("title").orEmpty(), portada = url(m.texto("thumbnailUrl")),
                     capituloId = o.getValue("id").jsonPrimitive.int, capituloNombre = o.texto("name").orEmpty(),
                     pagina = o.getValue("lastPageRead").jsonPrimitive.int, paginas = o.getValue("pageCount").jsonPrimitive.int,
                     leido = o.getValue("isRead").jsonPrimitive.boolean, leidoEn = o.texto("lastReadAt")?.toLongOrNull() ?: 0L,

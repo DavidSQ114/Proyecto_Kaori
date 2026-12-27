@@ -1,7 +1,7 @@
 {
-    "release":  24,
-    "notes":  "Lo leído en otro dispositivo con «Acceso desde tu red» (por ejemplo el iPhone) aparece ahora en Tus Lecturas, y «Continuar» sigue donde lo dejaste allí, en el capítulo y la página.",
-    "file":  "kaori2-24.zip",
-    "sha256":  "968d4d9c086a1a9c7c29c70f2f24a94740794c0728ec5db78401f5adfd998774",
-    "size":  4331565
+    "release":  25,
+    "notes":  "Arreglo: las series leídas en otro dispositivo salían sin portada en Tus Lecturas; ahora se ven y las que ya estaban se reparan solas.",
+    "file":  "kaori2-25.zip",
+    "sha256":  "1ee98083a8f67129a9077a2e4355d1d3c20cd61da97ee1680894b52c6f836fab",
+    "size":  4331684
 }

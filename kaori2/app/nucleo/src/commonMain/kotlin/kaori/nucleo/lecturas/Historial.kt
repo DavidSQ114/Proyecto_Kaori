@@ -96,7 +96,13 @@ class Historial(
             if (l.leidoEn <= 0 || l.leidoEn > ahora() + MARGEN_SERVIDOR_S) continue
             val clave = l.mangaId.toString()
             val anterior = entradas[clave]
-            if (anterior != null && l.leidoEn <= anterior.leidoEn + MARGEN_SERVIDOR_S) continue
+            if (anterior != null && l.leidoEn <= anterior.leidoEn + MARGEN_SERVIDOR_S) {
+                // Version 24 kept the server's cover path ("/api/v1/manga/1/thumbnail"), which shows nothing: mend it
+                if (anterior.portada?.startsWith("/") == true && l.portada?.startsWith("http") == true) {
+                    entradas[clave] = anterior.copy(portada = l.portada); cambios++
+                }
+                continue
+            }
             val base = anterior ?: EntradaHistorial(l.mangaId)
             entradas[clave] = base.copy(
                 titulo = l.titulo.ifBlank { base.titulo }, portada = l.portada ?: base.portada,

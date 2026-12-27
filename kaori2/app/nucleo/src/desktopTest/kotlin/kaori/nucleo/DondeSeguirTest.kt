@@ -76,4 +76,15 @@ class DondeSeguirTest {
         assertEquals(0, h.traerDelServidor(listOf(leida(1, 1, 4, en = 10_002))))
         assertEquals(5, h.de(1)!!.pagina)
     }
+
+    @Test fun unaPortadaSinDireccionCompletaSeRepara() = runTest {
+        val reloj = RelojFijo(10_000_000)
+        val h = Historial(null, this, reloj)
+        h.registrar(1, "Serie 1", "/api/v1/manga/1/thumbnail", 1, "Capítulo 1", 5, 22, capitulosDeLaSerie = 0)
+        val buena = leida(1, 1, 4, en = 9_000).copy(portada = "http://127.0.0.1:4567/api/v1/manga/1/thumbnail")
+        assertEquals(1, h.traerDelServidor(listOf(buena)))
+        assertEquals("http://127.0.0.1:4567/api/v1/manga/1/thumbnail", h.de(1)!!.portada)
+        assertEquals(5, h.de(1)!!.pagina)  // the reading itself stays
+    }
 }
+
