@@ -1,7 +1,7 @@
 {
-    "release":  23,
-    "notes":  "Nuevo: Apariencia › Acceso desde tu red. Abre Kaori 2 a otros dispositivos de tu red (iPhone, tablet) con usuario y contraseña, y muestra la dirección para el navegador. En Explorar y Buscar aparecen también las extensiones instaladas sin fuente en tu idioma (NHentai.to, ManhwaClub.net, WebtoonScan).",
-    "file":  "kaori2-23.zip",
-    "sha256":  "44be3d3f925fd516d063b8be762aed69efd2a0bdca3ef43867968813460c0fa9",
-    "size":  4312918
+    "release":  24,
+    "notes":  "Lo leído en otro dispositivo con «Acceso desde tu red» (por ejemplo el iPhone) aparece ahora en Tus Lecturas, y «Continuar» sigue donde lo dejaste allí, en el capítulo y la página.",
+    "file":  "kaori2-24.zip",
+    "sha256":  "968d4d9c086a1a9c7c29c70f2f24a94740794c0728ec5db78401f5adfd998774",
+    "size":  4331565
 }

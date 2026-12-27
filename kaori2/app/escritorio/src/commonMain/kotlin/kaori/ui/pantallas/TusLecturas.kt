@@ -1,5 +1,7 @@
 package kaori.ui.pantallas
 
+import kaori.nucleo.lecturas.dondeSeguir
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
@@ -113,6 +115,8 @@ fun PantallaTusLecturas() {
     // "hace X min" stays right while the page is open
     var ahora by remember { mutableLongStateOf(epochMs()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); ahora = epochMs() } }
+    // Read on the phone meanwhile (the server's web): it shows up here while the page is open
+    LaunchedEffect(Unit) { while (true) { kaori.traerLecturas(); delay(30_000) } }
 
     Column(Modifier.fillMaxSize()) {
         Cabecera(
@@ -223,7 +227,13 @@ private fun Tarjeta(e: EntradaHistorial, info: Manga?, ahora: Long) {
 
 private fun continuar(kaori: kaori.app.Kaori, navegacion: kaori.app.Navegacion, e: EntradaHistorial) {
     kaori.historial.marcarVisto(e.mangaId)
-    navegacion.leer(Lectura(e.mangaId, e.capituloId, (e.pagina - 1).coerceAtLeast(0)))
+    // Read further on another device by the server's web (Acceso desde tu red)? Go on from there. The server's saved
+    // chapters only (no trip to the site): if it doesn't answer, where Kaori left it.
+    kaori.alcance.launch {
+        val s = runCatching { kaori.servidor.capitulosGuardados(e.mangaId).nodes }.getOrNull()
+            ?.let { dondeSeguir(it, e, null) }
+        navegacion.leer(s?.let { Lectura(e.mangaId, it.capitulo.id, it.pagina) } ?: Lectura(e.mangaId, e.capituloId, (e.pagina - 1).coerceAtLeast(0)))
+    }
 }
 
 /** "ahora", "hace 5 min", "hace 3 h", "ayer", "hace 4 días" (Kaori 1's format_ago). */

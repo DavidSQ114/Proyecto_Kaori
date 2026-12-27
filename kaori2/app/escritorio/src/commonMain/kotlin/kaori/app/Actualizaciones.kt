@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
  * This build of Kaori 2, as the updates count them (1, 2, 3…). `publicar-actualizacion.ps1` raises it on every
  * published update; the app compares it with the published latest.json.
  */
-const val VERSION_KAORI2 = 23
+const val VERSION_KAORI2 = 24
 
 /** Where an update stands (Apariencia › Actualizaciones, and the dot on the palette in the side bar). */
 sealed interface EstadoActualizacion {

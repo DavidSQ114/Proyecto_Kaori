@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kaori.app.Lectura
 import kaori.app.Pantalla
+import kaori.nucleo.lecturas.dondeSeguir
 import kaori.nucleo.modelos.Capitulo
 import kaori.nucleo.modelos.Manga
 import kaori.nucleo.servidor.Cargas
@@ -215,10 +216,9 @@ private fun FichaYCapitulos(m: Manga, error: String?, estado: String?, alReinten
     }
     val difuminar = difuminada(m)
 
-    // Where to go on: Tus Lecturas, else the server's first unread, else the first chapter
-    val continuar: Pair<Capitulo, Int>? = entrada?.let { e -> m.capitulos.firstOrNull { it.id == e.capituloId }?.let { it to (e.pagina - 1).coerceAtLeast(0) } }
-        ?: m.primerSinLeer?.let { p -> m.capitulos.firstOrNull { it.id == p.id } }?.let { it to 0 }
-        ?: m.capitulos.minWithOrNull(compareBy({ it.numero }, { it.orden }))?.let { it to 0 }
+    // Where to go on: Tus Lecturas or a newer read on the server (another device by its web), see dondeSeguir
+    val seguir = remember(m.capitulos, m.primerSinLeer, entrada) { dondeSeguir(m.capitulos, entrada, m.primerSinLeer) }
+    val continuar: Pair<Capitulo, Int>? = seguir?.let { it.capitulo to it.pagina }
     // The preview shows the first chapter's art
     val primero = remember(m.capitulos) { m.capitulos.minWithOrNull(compareBy({ it.numero }, { it.orden })) }
 
@@ -288,7 +288,7 @@ private fun FichaYCapitulos(m: Manga, error: String?, estado: String?, alReinten
                         if (continuar != null) {
                             Button(onClick = { leer(continuar.first, continuar.second) }) {
                                 Icon(Icons.Default.PlayArrow, null)
-                                Text(if (entrada != null) "  Continuar · ${continuar.first.nombre}" else "  Empezar",
+                                Text(if (seguir?.conProgreso == true) "  Continuar · ${continuar.first.nombre}" else "  Empezar",
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -379,8 +379,9 @@ private fun FichaYCapitulos(m: Manga, error: String?, estado: String?, alReinten
             }
         }
         items(visibles, key = { it.id }) { c ->
-            FilaCapitulo(c, actual = entrada?.capituloId == c.id, leido = leido(c), progreso = progreso[c.id],
-                alLeer = { leer(c, if (entrada?.capituloId == c.id) entrada.pagina - 1 else progreso[c.id]?.takeIf { !it.leido }?.let { it.pagina - 1 } ?: 0) },
+            FilaCapitulo(c, actual = continuar?.first?.id == c.id, leido = leido(c), progreso = progreso[c.id],
+                alLeer = { leer(c, if (continuar?.first?.id == c.id) continuar.second else progreso[c.id]?.takeIf { !it.leido }?.let { it.pagina - 1 }
+                    ?: c.ultimaPaginaLeida.takeIf { !c.leido && it > 0 } ?: 0) },
                 alMarcar = { si -> kaori.progreso.marcar(m.id, listOf(Triple(c.id, c.numero, c.nombre)), si) },
                 alMarcarAnteriores = {
                     kaori.progreso.marcar(m.id, m.capitulos.filter { it.numero <= c.numero }.map { Triple(it.id, it.numero, it.nombre) }, true)

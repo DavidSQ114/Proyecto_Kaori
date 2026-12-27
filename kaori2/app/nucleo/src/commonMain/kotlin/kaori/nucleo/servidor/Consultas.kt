@@ -6,7 +6,7 @@ private fun gql(texto: String) = texto.replace('§', '$')
 
 private val CAMPOS_CAPITULO = listOf(
     "sourceOrder", "chapterNumber", "name", "pageCount", "uploadDate",
-    "isBookmarked", "isDownloaded", "isRead", "lastPageRead", "fetchedAt",
+    "isBookmarked", "isDownloaded", "isRead", "lastPageRead", "lastReadAt", "fetchedAt",
 )
 internal val CAPITULO = "id\n" + CAMPOS_CAPITULO.joinToString("\n")
 
@@ -64,6 +64,14 @@ internal object Consultas {
         }
         """,
     )
+
+    val ULTIMAS_LECTURAS = gql("""
+        query LastRead(§first: Int) {
+          chapters(filter: { lastReadAt: { greaterThan: "0" } }, orderBy: LAST_READ_AT, orderByType: DESC, first: §first) {
+            nodes { id name isRead lastPageRead lastReadAt pageCount manga { id title thumbnailUrl chapters { totalCount } } }
+          }
+        }
+    """)
 
     val CAPITULOS_DESCARGADOS = """
         query GetDownloadedChapters {

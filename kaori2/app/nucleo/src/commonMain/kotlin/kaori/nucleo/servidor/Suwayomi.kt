@@ -9,6 +9,7 @@ import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kaori.nucleo.lecturas.LecturaServidor
 import kaori.nucleo.modelos.Capitulo
 import kaori.nucleo.modelos.CapituloCalendario
 import kaori.nucleo.modelos.ConexionCapitulos
@@ -35,6 +36,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -166,6 +168,21 @@ class Suwayomi(
             SerieDescargada(id, t.first, t.second, t.third.sortedWith(compareBy({ it.numero }, { it.orden })))
         }.sortedBy { pliegue(it.titulo) }
     }
+
+    override suspend fun ultimasLecturas(cuantas: Int): List<LecturaServidor> =
+        consulta(Consultas.ULTIMAS_LECTURAS, vars { put("first", cuantas) }).obj("chapters").arr("nodes").mapNotNull { nodo ->
+            runCatching {
+                val o = nodo.jsonObject
+                val m = o.getValue("manga").jsonObject
+                LecturaServidor(
+                    mangaId = m.getValue("id").jsonPrimitive.int, titulo = m.texto("title").orEmpty(), portada = m.texto("thumbnailUrl"),
+                    capituloId = o.getValue("id").jsonPrimitive.int, capituloNombre = o.texto("name").orEmpty(),
+                    pagina = o.getValue("lastPageRead").jsonPrimitive.int, paginas = o.getValue("pageCount").jsonPrimitive.int,
+                    leido = o.getValue("isRead").jsonPrimitive.boolean, leidoEn = o.texto("lastReadAt")?.toLongOrNull() ?: 0L,
+                    capitulosDeLaSerie = m["chapters"]?.jsonObject?.get("totalCount")?.jsonPrimitive?.int ?: 0,
+                )
+            }.getOrNull()
+        }.distinctBy { it.mangaId }
 
     override suspend fun datosCalendario(ids: List<Int>): List<SerieCalendario> {
         if (ids.isEmpty()) return emptyList()

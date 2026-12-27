@@ -35,6 +35,13 @@ data class EntradaHistorial(
     @SerialName("checked") val comprobadoEn: Double? = null,
 )
 
+/** A chapter read on the server (by its web on another device): [pagina] 0-based, [leidoEn] in seconds. */
+data class LecturaServidor(
+    val mangaId: Int, val titulo: String, val portada: String?,
+    val capituloId: Int, val capituloNombre: String, val pagina: Int, val paginas: Int,
+    val leido: Boolean, val leidoEn: Long, val capitulosDeLaSerie: Int = 0,
+)
+
 /**
  * Local reading history (Kaori 1's history.py): last chapter / page per series and time spent reading it,
  * newest first, at most 50. Saved 2 s after a change (reading a page changes it every few seconds).
@@ -75,6 +82,35 @@ class Historial(
         )
         recortar()
         guardarPronto()
+    }
+
+    /**
+     * Brings in what was read on the server after Kaori's own entry (the server's web on a phone or tablet): that
+     * series' chapter, page and time, or a new entry. The time spent there isn't known (the web doesn't keep it).
+     * A few seconds of margin: with «Progreso en el servidor» Kaori itself writes there as it reads. Returns how many
+     * entries changed.
+     */
+    fun traerDelServidor(lecturas: List<LecturaServidor>): Int {
+        var cambios = 0
+        for (l in lecturas) {
+            if (l.leidoEn <= 0 || l.leidoEn > ahora() + MARGEN_SERVIDOR_S) continue
+            val clave = l.mangaId.toString()
+            val anterior = entradas[clave]
+            if (anterior != null && l.leidoEn <= anterior.leidoEn + MARGEN_SERVIDOR_S) continue
+            val base = anterior ?: EntradaHistorial(l.mangaId)
+            entradas[clave] = base.copy(
+                titulo = l.titulo.ifBlank { base.titulo }, portada = l.portada ?: base.portada,
+                capituloId = l.capituloId, capituloNombre = l.capituloNombre,
+                // Finished there: on its last page (Continuar goes on to the next one)
+                pagina = if (l.leido && l.paginas > 0) l.paginas else (l.pagina + 1).coerceAtLeast(1),
+                paginas = l.paginas.takeIf { it > 0 } ?: base.paginas, leidoEn = l.leidoEn.toDouble(),
+                capitulosNuevos = if (anterior == null) 0 else base.capitulosNuevos,
+                capitulosConocidos = base.capitulosConocidos ?: l.capitulosDeLaSerie.takeIf { it > 0 },
+            )
+            cambios++
+        }
+        if (cambios > 0) { recortar(); guardarPronto() }
+        return cambios
     }
 
     /** Stores the chapter count the update check found; returns how many are new since last time. */
@@ -143,5 +179,6 @@ class Historial(
         const val ARCHIVO = "history.json"
         const val MAXIMO = 50
         const val ESPERA_GUARDADO_MS = 2000L
+        const val MARGEN_SERVIDOR_S = 5
     }
 }

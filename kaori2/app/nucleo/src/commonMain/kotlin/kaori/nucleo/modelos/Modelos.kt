@@ -19,7 +19,10 @@ data class Capitulo(
     @SerialName("isBookmarked") val marcado: Boolean = false,
     @SerialName("isDownloaded") val descargado: Boolean = false,
     @SerialName("isRead") val leido: Boolean = false,
+    /** 0-based page where it was left (Kaori writes it with «Progreso en el servidor»; the server's web always does). */
     @SerialName("lastPageRead") val ultimaPaginaLeida: Int = 0,
+    /** Seconds as text: when it was last read on the server ("0": never). Another device reading by the web sets it. */
+    @SerialName("lastReadAt") val leidoEnServidor: String = "",
     /** Seconds as text: when the server first saw it. */
     @SerialName("fetchedAt") val obtenidoEn: String = "",
 )

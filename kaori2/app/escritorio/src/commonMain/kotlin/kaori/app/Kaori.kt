@@ -331,6 +331,7 @@ class Kaori(
         }
         // Their genres and source: with +18 hidden, Tus Lecturas and the counts need them to show the general ones
         alcance.launch { runCatching { cargarInfo(historial.entradas().map { it.mangaId }) } }
+        alcance.launch { traerLecturas() }
         programarNovedades()
         programarActualizaciones()
         // The server's page cache: what's older than a week, or past 1 GB, out
@@ -341,6 +342,11 @@ class Kaori(
      * New chapters of the series in Tus Lecturas (Kaori 1's updates.py), or only of [solo] (the calendar's watch,
      * with why it was looking in [motivos]). What's found goes to the bell's notices and, once, to a notice on screen.
      */
+    /** What another device read by the server's web (Acceso desde tu red) into Tus Lecturas; nothing if it fails. */
+    suspend fun traerLecturas() {
+        runCatching { historial.traerDelServidor(servidor.ultimasLecturas()) }
+    }
+
     fun buscarNovedades(solo: Set<Int>? = null, motivos: Map<Int, String> = emptyMap()) {
         if (_comprobando.value) return
         _comprobando.value = true

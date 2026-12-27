@@ -1,5 +1,6 @@
 package kaori.nucleo.servidor
 
+import kaori.nucleo.lecturas.LecturaServidor
 import kaori.nucleo.modelos.Capitulo
 import kaori.nucleo.modelos.ConexionCapitulos
 import kaori.nucleo.modelos.EstadoDescargas
@@ -51,6 +52,12 @@ interface Servidor {
     suspend fun capitulosGuardados(mangaId: Int): ConexionCapitulos
 
     suspend fun capitulosDescargados(): List<SerieDescargada>
+
+    /**
+     * The last chapters read on the server, newest first (one per series): what another device read by the server's
+     * web, for Tus Lecturas. Empty where the server keeps no such record (the phone's own engine).
+     */
+    suspend fun ultimasLecturas(cuantas: Int = 60): List<LecturaServidor> = emptyList()
     suspend fun datosCalendario(ids: List<Int>): List<SerieCalendario>
     suspend fun ponerEnBiblioteca(id: Int, enBiblioteca: Boolean): Manga
     suspend fun descripciones(ids: List<Int>): Map<Int, String>
