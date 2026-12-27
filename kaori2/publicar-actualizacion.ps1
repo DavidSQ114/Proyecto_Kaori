@@ -10,7 +10,8 @@
 #      amigo del instalador y de la version que venga. Nunca borrar una base mientras alguien tenga ese instalador.
 #   3. Deja kaori2-N.zip y latest.json (version, notas, SHA-256, tamano) en publicadas\actualizaciones-kaori2.
 #   4. Actualiza tambien la copia de este PC (Kaori2\, la del acceso directo) si Kaori 2 esta cerrado.
-#   5. Solo con -Subir: copia esa carpeta al repositorio (actualizaciones-kaori2\) y hace commit + push.
+#   5. Solo con -Subir: copia esa carpeta al repositorio (actualizaciones-kaori2\), pone al dia el codigo en kaori2\
+#      (publicar-codigo.ps1) y hace commit + push.
 param([string]$Notas = '', [switch]$Subir, [string]$Repositorio = '', [switch]$SinCopiaLocal)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
@@ -92,7 +93,9 @@ if ($Subir) {
     New-Item -ItemType Directory -Force $destino | Out-Null
     Get-ChildItem -LiteralPath $destino -Filter 'kaori2-*.zip' | Remove-Item -Force
     Copy-Item -LiteralPath $zip, (Join-Path $salida 'latest.json') -Destination $destino -Force
-    git -C $Repositorio add actualizaciones-kaori2
+    # El codigo de esta version, junto a ella (GPL v3: el codigo publicado sigue al programa que se reparte)
+    & (Join-Path $raiz 'publicar-codigo.ps1') -Repositorio $Repositorio
+    git -C $Repositorio add actualizaciones-kaori2 kaori2
     git -C $Repositorio commit -m "Kaori 2: version $nueva"
     git -C $Repositorio push
     Write-Host 'Subida a GitHub'
