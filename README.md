@@ -3,6 +3,8 @@
 Lector de manga, manhwa y cómics para Windows, basado en [Kaori de riyaniii](https://github.com/riyaniii/Kaori)
 (GPL v3) y en el servidor [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server).
 
+Software libre con licencia [GPL v3](LICENSE). El código de Kaori 2 está en [`kaori2/`](kaori2).
+
 ## Actualizaciones
 
 La carpeta [`actualizaciones/`](actualizaciones) es la que consulta Kaori al abrirse y desde

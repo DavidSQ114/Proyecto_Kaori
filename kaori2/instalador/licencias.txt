@@ -1,0 +1,16 @@
+﻿Kaori 2 y lo que lleva dentro
+=============================
+
+Kaori 2 (Proyecto Kaori) — GPL v3. Basado en Kaori de riyaniii (https://github.com/riyaniii/Kaori), GPL v3.
+  Código: https://github.com/DavidSQ114/Proyecto_Kaori (carpeta kaori2)
+
+Servidor: Suwayomi-Server (https://github.com/Suwayomi/Suwayomi-Server) — Mozilla Public License 2.0.
+  Va en servidor\Suwayomi-Server.jar sin cambios; Kaori 2 sustituye en memoria una clase (su cargador de
+  extensiones) para poder llevarlo dentro de su propio proceso.
+
+Extensiones de fuentes: Keiyoushi (https://github.com/keiyoushi/extensions) — Apache License 2.0.
+
+Java (runtime\): OpenJDK — GPL v2 con la Classpath Exception.
+Interfaz: Compose Multiplatform, Kotlin, Ktor, Coil — Apache License 2.0.
+
+Las series y sus imágenes pertenecen a sus autores y a los sitios que las publican.
