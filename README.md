@@ -58,3 +58,18 @@ Kaori 2 se actualiza solo: busca actualizaciones al abrirse y una vez al día, y
 (o desde **Apariencia › Actualizaciones**). Las consulta en la carpeta
 [`actualizaciones-kaori2/`](actualizaciones-kaori2): `latest.json` y `kaori2-N.zip` (solo los archivos que cambian;
 la app comprueba su huella SHA-256 antes de instalar nada).
+
+### En Android
+
+1. En el móvil, descarga
+   **[`kaori2-android-1.apk`](https://raw.githubusercontent.com/DavidSQ114/Proyecto_Kaori/main/actualizaciones-kaori2/kaori2-android-1.apk)**
+   (unos 54 MB).
+2. Ábrela. Android pedirá permiso para instalar apps desde el navegador o el gestor de archivos: concédelo solo
+   para esta instalación.
+3. Listo: aparece **Kaori 2** entre tus apps, con las mismas funciones que en el PC y las mismas extensiones de
+   inicio (el contenido +18 empieza oculto; se activa en **Apariencia › Contenido +18**).
+
+También se actualiza sola desde **Apariencia › Actualizaciones** (consulta `latest-android.json` en
+[`actualizaciones-kaori2/`](actualizaciones-kaori2) y comprueba la huella SHA-256 de la APK). Android pregunta
+antes de instalar cada actualización. Algunas apps de banco (por ejemplo, Yape) no abren mientras otra app tenga
+permiso para instalar apps: en esa misma sección, **Quitar el permiso de instalar apps** lo retira cuando termines.
