@@ -1,7 +1,7 @@
 {
-    "release":  20,
-    "notes":  "Extensiones: antes de actualizar una, Kaori guarda la versión que tenías. Si la nueva falla, el botón con la flecha circular junto a la chincheta la devuelve a la anterior (y la deja fijada).",
-    "file":  "kaori2-20.zip",
-    "sha256":  "e6fab3996e20cf767a42307f384eabf0e5538cc80f4c6a5d62532ff38d6b0213",
-    "size":  4202810
+    "release":  21,
+    "notes":  "Instalaciones nuevas: el contenido +18 empieza oculto (se activa en Apariencia › Contenido +18 o con Ctrl+Shift+H) e Ikigai queda fijada en la 1.6.41. A quien ya tiene Kaori no le cambia nada.",
+    "file":  "kaori2-21.zip",
+    "sha256":  "eaa6abad55c8d5fccc929e837428684f79da0a1f920f956214c49cc2a0bf8e9e",
+    "size":  4202891
 }
