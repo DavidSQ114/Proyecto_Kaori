@@ -62,7 +62,7 @@ la app comprueba su huella SHA-256 antes de instalar nada).
 ### En Android
 
 1. En el móvil, descarga
-   **[`kaori2-android-2.apk`](https://raw.githubusercontent.com/DavidSQ114/Proyecto_Kaori/main/actualizaciones-kaori2/kaori2-android-2.apk)**
+   **[`kaori2-android-3.apk`](https://raw.githubusercontent.com/DavidSQ114/Proyecto_Kaori/main/actualizaciones-kaori2/kaori2-android-3.apk)**
    (unos 54 MB).
 2. Ábrela. Android pedirá permiso para instalar apps desde el navegador o el gestor de archivos: concédelo solo
    para esta instalación.

@@ -1,7 +1,7 @@
 ﻿{
-    "release":  2,
-    "notes":  "Buscar: la tecla de buscar del teclado del móvil ya lanza la búsqueda, hay un botón «Buscar» en el campo y, si aún no hay fuentes, lo explica. Además: lo leído en otro dispositivo aparece en Tus Lecturas.",
-    "file":  "kaori2-android-2.apk",
-    "sha256":  "08c8ec115d2f76c2344116068cc830c991d4350830d6a84decee0bcaec3657bd",
-    "size":  56716260
+    "release":  3,
+    "notes":  "Modo webtoon: ahora se puede hacer zoom con dos dedos y la tira se queda de ese tamaño (se mueve de lado con un dedo); doble toque para volver al tamaño normal.",
+    "file":  "kaori2-android-3.apk",
+    "sha256":  "dbac47d17c1277413add7dc4df1e94a15a3e5e6a2a2b166aaf2397b34244987a",
+    "size":  56732644
 }
